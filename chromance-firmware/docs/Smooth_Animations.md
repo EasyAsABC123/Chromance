@@ -144,3 +144,11 @@ The interrupted update at 46% left `holiday-7` running with ESP reset reason 6 (
 Revision `holiday-9` reserves rendering and sleep under RuntimeLock, releases it during handle(), and clears the reservation when the call returns. This includes brief idle polls. Status reads expose otaBusy. Configuration and playback writes return HTTP 503 during the reservation. Queued sleep still prevents the next OTA poll.
 
 After installation, a second OTA of the same image completed in 41 seconds with an active WebSocket and repeated status requests. The client received 15 busy status responses, opened a second connection and received its status, disconnected it, and observed HTTP 503 for a same-value Auto Switching write. The ESP32 rebooted normally (reason 3), reported otaBusy false, and accepted a timed Candy Cane preview. Watchdogs and the 1.5 A limit remain enabled.
+
+### Green calibration · December 17, 2026
+
+A temporary Candy Cane test displayed four vertical bars at G = 48, B = 0 and R = 0, 6, 12 or 18. The preview resolved three bars without a reliable orientation marker. The bar readings alone could not identify a winner. For the live animation test we chose the warmest candidate because the resolved bars still leaned mint.
+
+Revision `holiday-10` restores the moving animation and applies that 3:8 red-to-green target to saturated greens on the strips. The correction fades toward cyan. It reallocates the existing channel budget, leaving the dashboard RGB untouched. The two Holly greens at full scale become (60, 161, 0) and (76, 204, 0). An exhaustive RGB check found no increase in the channel sum. In 30-second emulator captures, peak modeled current was 1487 mA for Candy Cane, 1488 mA for Tree Lights, 1486 mA for Christmas Star and 1494 mA for Sunlit Twinkle. Twinkle’s output was identical to the prior release.
+
+Across three post-deployment Candy Cane phases, the Insta360 preview showed less teal and no obvious yellow cast. Representative bright green shifted from (137, 224, 207) to (147, 218, 179), about 168° to 147° hue. Mid-green shifted from (119, 183, 155) to (124, 184, 146), about 154° to 142°. The brightest green still looked slightly minty. Camera processing limits the accuracy of comparisons with the browser palette.

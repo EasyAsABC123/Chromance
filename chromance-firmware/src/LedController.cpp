@@ -1,4 +1,5 @@
 #include "LedController.h"
+#include <algorithm>
 #include "Utils.h"
 #if defined(ESP32) && !defined(NATIVE_TEST)
 #include <driver/gpio.h>
@@ -211,15 +212,23 @@ void LedController::show()
       byte g = ledColors[segment][fromBottom][1];
       byte b = ledColors[segment][fromBottom][2];
 
-      // The wall renders saturated greens too cyan. Remove at most 75%
-      // of blue above the neutral component, tapering to zero at B/G = 0.8.
-      // Use unscaled ratios so dimming cannot move the hue boundary.
-      // Keep the original budget and browser frame; only reduce strip output.
-      if (b > r && 5 * b < 4 * g)
+      // Warm saturated greens on the wall only. Fade the correction out
+      // toward cyan, keeping the raw browser frame and power budget intact.
+      const int taper = 4 * g - 5 * b;
+      if (taper > 0 && g > r)
       {
-        const int excess = 3 * (b - r);
-        const int taper = 4 * g - 5 * b;
-        b -= (excess < taper ? excess : taper) / 4;
+        const int removed = b > r ? std::min<int>(b - r, taper / 4) : 0;
+        b -= removed;
+        // Target the 18:48 red/green test mix. Spend removed blue first,
+        // then split the available total 3:8 if more red is needed.
+        // Full strength through B/G = 0.25, zero at 0.8.
+        const int target = (3 * std::min<int>(11 * g, 4 * taper) + 44) / 88;
+        if (r < target)
+        {
+          const int available = r + g + removed;
+          r = std::min(target, (3 * available + 5) / 11);
+          g = std::min<int>(g, available - r);
+        }
       }
 
       if (scale < 1.0f)

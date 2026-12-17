@@ -53,14 +53,16 @@ void test_power_limit()
     }
     TEST_ASSERT(observedShows == 8 * Constants::NUMBER_OF_STRIPS);
 
-    TEST_CASE("Wall greens have less blue without recoloring the browser or other hues");
+    TEST_CASE("Warm physical greens preserve the browser frame and channel budget");
     leds.clear();
-    const byte samples[][4] = {
-        // Input RGB and expected physical blue before current limiting.
-        {0, 186, 35, 9}, {0, 225, 55, 14}, {0, 200, 150, 138},
-        {0, 255, 0, 0}, {0, 200, 160, 160}, {0, 255, 255, 255},
-        {0, 0, 255, 255}, {255, 255, 255, 255}, {255, 215, 150, 150},
-        {40, 200, 40, 40}, {150, 220, 20, 20}
+    const byte samples[][6] = {
+        // Input RGB and expected strip RGB before current limiting.
+        {0, 186, 35, 60, 161, 0}, {0, 225, 55, 76, 204, 0},
+        {0, 255, 0, 70, 185, 0}, {0, 200, 150, 7, 200, 138},
+        {0, 200, 160, 0, 200, 160}, {0, 255, 255, 0, 255, 255},
+        {0, 0, 255, 0, 0, 255}, {255, 255, 255, 255, 255, 255},
+        {255, 215, 150, 255, 215, 150}, {150, 220, 20, 150, 220, 20},
+        {0, 1, 0, 0, 1, 0}, {0, 0, 0, 0, 0, 0}
     };
     for (const auto &sample : samples)
     {
@@ -68,8 +70,10 @@ void test_power_limit()
         leds.show();
         const auto &map = Topology::ledAssignments[0];
         const uint32_t actual = leds.getStrip(map[0])->latchedPixels[map[2]];
-        TEST_ASSERT(actual == Adafruit_NeoPixel::Color(sample[0], sample[1], sample[3]));
-        TEST_ASSERT(leds.ledColors[0][0][2] == sample[2]);
+        TEST_ASSERT(actual == Adafruit_NeoPixel::Color(sample[3], sample[4], sample[5]));
+        TEST_ASSERT(PowerTest::latchedChannelSum(leds) <= unsigned(sample[0] + sample[1] + sample[2]));
+        for (int channel = 0; channel < 3; ++channel)
+            TEST_ASSERT(leds.ledColors[0][0][channel] == sample[channel]);
     }
 
     TEST_CASE("Strip redistribution stays within budget at every physical latch");
