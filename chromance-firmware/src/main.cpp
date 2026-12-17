@@ -22,7 +22,7 @@
 #include "Configuration.h"
 #include "RuntimeLock.h"
 #include "SleepControl.h"
-#include <atomic>
+#include "OtaControl.h"
 
 // Globals
 Configuration configuration;
@@ -38,9 +38,7 @@ const uint64_t uS_TO_S_FACTOR = 1000000; /* Conversion factor for micro seconds 
 // Task for running on Core 0
 TaskHandle_t Core0TaskHandle;
 
-// Semaphore for protecting shared variables (activeOTAUpdate, animating)
-std::atomic<bool> activeOTAUpdate{false};
-std::atomic<bool> animating{true};
+OtaControl ota;
 // Core0 requests sleep; the rendering core owns every LED transmission.
 // Access under RuntimeLock so publishing also waits for an in-flight frame.
 bool sleepRequested = false;
@@ -51,12 +49,11 @@ uint32_t sleepRequestStartedAt = 0;
 bool requestDeepSleepValidation()
 {
   RuntimeLock guard;
-  if (sleepRequested || activeOTAUpdate.load()) return false;
+  if (sleepRequested || ota.busy()) return false;
   requestedSleepUs = 30ULL * uS_TO_S_FACTOR;
   requestedSleepValidation = true;
   sleepRequestStartedAt = static_cast<uint32_t>(millis());
   sleepRequested = true;
-  animating.store(false);
   return true;
 }
 
@@ -72,16 +69,8 @@ void Core0Task(void *pvParameters)
 
   for (;;)
   {
-    bool stopNetworkWork;
-    {
-      RuntimeLock guard;
-      stopNetworkWork = sleepRequested;
-      // Publish OTA's onStart flag under the same barrier as sleep requests.
-      // Otherwise OTA could start between checking the flag and handle().
-      if (!stopNetworkWork) ArduinoOTA.handle();
-    }
-    // Release the shared lock before suspending this task.
-    if (stopNetworkWork) vTaskSuspend(nullptr);
+    if (!ota.poll(sleepRequested, [] { ArduinoOTA.handle(); }))
+      vTaskSuspend(nullptr);
     webServer.broadcastLedData();
 
     static unsigned long lastTimeCheck = 0;
@@ -137,11 +126,10 @@ void Core0Task(void *pvParameters)
         {
           RuntimeLock guard;
           // Recheck after acquiring the render barrier; do not sleep mid OTA.
-          if (sleepRequested || !configuration.isSleepEnabled() || activeOTAUpdate.load()) continue;
+          if (sleepRequested || !configuration.isSleepEnabled() || ota.busy()) continue;
           requestedSleepUs = sleep_us;
           requestedSleepValidation = false;
           sleepRequested = true;
-          animating.store(false);
         }
       }
     }
@@ -165,13 +153,6 @@ void setupOTA()
     else // U_SPIFFS
       type = "filesystem";
 
-    // Protect shared variable access with mutex
-    activeOTAUpdate.store(true);
-    {
-      // Wait for any in-flight frame to finish before OTA starts writing.
-      RuntimeLock guard;
-      animating.store(false);
-    }
     // NOTE: if updating SPIFFS this would be the place to unmount SPIFFS using SPIFFS.end()
     Serial.println("Start updating " + type); });
   ArduinoOTA.onEnd([]()
@@ -180,8 +161,6 @@ void setupOTA()
                         { Serial.printf("Progress: %u%%\r", (progress / (total / 100))); });
   ArduinoOTA.onError([](ota_error_t error)
                      {
-                      // Protect shared variable access with mutex
-                      activeOTAUpdate = false;
                       Serial.printf("Error[%u]: ", error);
                       if (error == OTA_AUTH_ERROR)
                         Serial.println("Auth Failed");
@@ -282,16 +261,12 @@ void loop()
     // Recheck after acquiring the same lock OTA uses as its render barrier.
     if (sleepRequested)
     {
-      animating.store(false);
       sleepUs = requestedSleepUs;
       validationSleep = requestedSleepValidation;
       requestStartedAt = sleepRequestStartedAt;
     }
-    else if (activeOTAUpdate.load())
-      animating.store(false);
-    else
+    else if (!ota.busy())
     {
-      animating.store(true);
       animationController.update();
     }
   }

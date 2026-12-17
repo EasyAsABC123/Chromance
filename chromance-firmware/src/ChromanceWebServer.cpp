@@ -5,12 +5,21 @@
 #include "Topology.h"
 #include "RuntimeLock.h"
 #include "SleepControl.h"
+#include "OtaControl.h"
 #include <array>
 #ifdef ESP32
 #include <esp_system.h>
 #include <esp_sleep.h>
 #include <esp_arduino_version.h>
 #endif
+
+// Called under RuntimeLock before mutating the renderer or writing SPIFFS.
+static bool rejectDuringOta(AsyncWebServerRequest *request)
+{
+    if (!ota.busy()) return false;
+    request->send(503, "application/json", R"({"status":"busy","message":"Firmware update in progress"})");
+    return true;
+}
 
 static void addPlaylistLabels(JsonObject item, const Animation &animation)
 {
@@ -89,6 +98,7 @@ void ChromanceWebServer::setupRoutes()
             bool validId;
             {
                 RuntimeLock guard;
+                if (rejectDuringOta(request)) return;
                 const int id = doc["id"].as<int>();
                 validId = animationController.getAnimation(id) != nullptr;
                 if (validId) {
@@ -110,6 +120,7 @@ void ChromanceWebServer::setupRoutes()
             }
             {
                 RuntimeLock guard;
+                if (rejectDuringOta(request)) return;
                 animationController.setAutoSwitching(doc["enabled"].as<bool>());
             }
             request->send(200, "application/json", "{\"status\":\"ok\"}");
@@ -125,6 +136,7 @@ void ChromanceWebServer::setupRoutes()
             }
             {
                 RuntimeLock guard;
+                if (rejectDuringOta(request)) return;
                 configuration.setSleepEnabled(doc["enabled"].as<bool>());
                 pendingStatus.store(true);
             }
@@ -179,6 +191,7 @@ void ChromanceWebServer::setupRoutes()
             }
             {
                 RuntimeLock guard;
+                if (rejectDuringOta(request)) return;
                 configuration.deserialize(doc.as<JsonObject>());
                 pendingStatus.store(true);
             }
@@ -222,6 +235,7 @@ void ChromanceWebServer::setupRoutes()
             bool found = false;
             {
                 RuntimeLock guard;
+                if (rejectDuringOta(request)) return;
                 Animation *anim = animationController.getAnimation(request->getParam("id")->value().toInt());
                 if (anim) {
                     anim->setConfig(doc.as<JsonObject>());
@@ -434,6 +448,7 @@ String ChromanceWebServer::getStatusJson()
     byte currentAnimation;
     bool autoSwitching;
     bool sleepEnabled;
+    bool updating;
     bool eventMode;
     Holiday activeHoliday;
     bool exclusive;
@@ -445,6 +460,7 @@ String ChromanceWebServer::getStatusJson()
         currentAnimation = animationController.getCurrentAnimation();
         autoSwitching = animationController.isAutoSwitching();
         sleepEnabled = configuration.isSleepEnabled();
+        updating = ota.busy();
         eventMode = configuration.isEventModeEnabled();
         activeHoliday = animationController.activeHoliday();
         exclusive = animationController.holidayExclusive();
@@ -464,7 +480,7 @@ String ChromanceWebServer::getStatusJson()
     JsonDocument doc;
     doc["type"] = "status";
     doc["uptimeMs"] = millis();
-    doc["firmwareRevision"] = "holiday-8";
+    doc["firmwareRevision"] = "holiday-9";
 #ifdef ESP32
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["resetReason"] = static_cast<int>(esp_reset_reason());
@@ -476,6 +492,7 @@ String ChromanceWebServer::getStatusJson()
     doc["currentAnimation"] = currentAnimation;
     doc["autoSwitching"] = autoSwitching;
     doc["sleepEnabled"] = sleepEnabled;
+    doc["otaBusy"] = updating;
     doc["eventMode"] = eventMode;
     doc["activeHoliday"] = holidayName(activeHoliday);
     doc["holidayExclusive"] = exclusive;

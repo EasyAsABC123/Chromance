@@ -333,6 +333,7 @@ void test_wave_animation()
 #include "test_sleep_shutdown.h"
 #include "test_auto_resume.h"
 #include "test_sleep_race.h"
+#include "test_ota.h"
 #include "test_holidays.h"
 
 int main()
@@ -356,6 +357,7 @@ int main()
   test_auto_resume();
   test_holidays();
   test_sleep_race();
+  test_ota();
 
   std::cout << "\nTest Summary:" << std::endl;
   std::cout << "Passed: " << tests_passed << std::endl;
