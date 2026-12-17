@@ -241,19 +241,23 @@ The firmware comes with a variety of built-in animations:
 
 ### Event Mode
 
-In **Global Settings → Event Mode**, choose a lead time of 7–14 days and save. The default is Off. With Auto Switching on, the matching effect takes over at the next eligible switch and runs through the holiday on the controller’s local clock. For example, a 14-day lead starts Christmas on December 11. Christmas takes priority over New Year’s Day through December 25.
+Turn on **Event Mode** beside **Auto Switching** on the main page. The switch saves immediately and starts off by default. Choose a lead of 7–14 days in **Global Settings**. Turning the mode off preserves the selected lead (default 14 days).
 
-| Date | Effect | Motion |
-| --- | --- | --- |
-| February 14 | Rose Pulse | A pink heart outline expands and contracts |
-| July 4 | Liberty Waves | Red, white and blue stripes ripple across the wall |
-| October 31 | Ghost Lights | Purple and orange wisps drift upward |
-| December 25 | Candy Cane | Red, warm white and green ribbons travel diagonally |
-| January 1 | Midnight Sparks | Gold and silver rings expand with shimmering highlights |
+With Auto Switching on, holiday and regular effects alternate during the early lead. Starting seven days before the event, only that holiday’s enabled effects rotate through the end of the holiday. Each plays for 30 seconds before the next, in the order below. A seven-day lead skips the mixed rotation.
 
-Use **Play** to preview any effect year-round. Manual playback keeps its usual auto-resume timer. Holiday effects stay out of ordinary rotation. When the clock is unavailable, the matching effect is disabled, or the window ends, Auto Switching returns to enabled regular effects. If none are enabled, the wall goes dark until an effect is eligible.
+| Holiday | Effects |
+| --- | --- |
+| Valentine’s Day · Feb 14 | Rose Pulse, Love Letters, Twin Hearts, Rose Petals, Silk Ribbons |
+| Independence Day · Jul 4 | Liberty Waves, Patriot Pinwheel, Rocket Trails, Star Spangles, Parade March |
+| Halloween · Oct 31 | Ghost Lights, Spider Web, Witch Brew, Bat Wings, Haunted Vortex |
+| Christmas · Dec 25 | Candy Cane, Snowfall, Tree Lights, Hearth Glow, Christmas Star |
+| New Year’s Day · Jan 1 | Midnight Sparks, Confetti Rain, Champagne Fizz, Clock Hands, Disco Ball |
 
-The global configuration API stores `eventLeadDays` across reboots. Send `{"eventLeadDays":10}` to `POST /api/config/global` for a ten-day lead or use 0 to turn it off.
+For example, a 14-day lead mixes Christmas effects into normal rotation December 11–17. Christmas takes priority December 18–25. New Year’s effects take over December 26 through January 1. Dates follow the controller’s local clock.
+
+Use **Play** to preview any effect year-round. Manual playback keeps its usual auto-resume timer. If every matching effect is disabled during the exclusive week, the wall goes dark until one is enabled or the window ends. Outside event windows or without a valid clock, Auto Switching uses regular effects.
+
+Send `{"eventMode":true,"eventLeadDays":10}` to `POST /api/config/global` for a ten-day lead. Send `{"eventMode":false}` to switch off. Older clients can still send a lead alone, with zero meaning off.
 
 ## Advanced Configuration
 

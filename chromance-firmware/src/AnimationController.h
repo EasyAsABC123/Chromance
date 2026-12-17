@@ -57,6 +57,7 @@ private:
 
   unsigned int baseColor = 0;
   unsigned long lastRandomPulse = 0;
+  byte lastHolidayEffect = 255;
   int localMonth = 0, localDay = 0;
   bool autoSwitching = true;
   bool autoResumePending = false;
@@ -71,7 +72,7 @@ private:
 
   StateChangeCallback stateChangeCallback;
 
-  byte getNextAnimation(); // Select without mutating the active animation.
+  byte getNextAnimation();
   void notifyStateChange();
   void restartAutoResumeTimer();
   void rollNewBaseColor();  // Picks a new random baseColor different from the previous

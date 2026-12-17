@@ -26,6 +26,14 @@ const char index_html[] PROGMEM = R"html(
       </label>
     </div>
 
+    <div class="toggle-container">
+      <label for="eventSwitch">Event Mode</label>
+      <label class="switch">
+        <input type="checkbox" id="eventSwitch" disabled onchange="toggleEventMode(this)">
+        <span class="slider"></span>
+      </label>
+    </div>
+
     <div class="section">
         <h3>Animations</h3>
         <div id="animationsList">Loading...</div>
@@ -58,8 +66,8 @@ const char index_html[] PROGMEM = R"html(
             </div>
             
             <div class="config-field">
-                <label for="global_eventLeadDays">Event Mode</label>
-                <select id="global_eventLeadDays"><option value="0">Off</option>
+                <label for="global_eventLeadDays">Event Mode lead time</label>
+                <select id="global_eventLeadDays">
                     <option value="7">7 days before</option>
                     <option value="8">8 days before</option>
                     <option value="9">9 days before</option>
@@ -69,7 +77,7 @@ const char index_html[] PROGMEM = R"html(
                     <option value="13">13 days before</option>
                     <option value="14">14 days before</option>
                 </select>
-                <p>Auto Switching plays the holiday effect through Valentine's Day, July 4, Halloween, Christmas or New Year's Day. Christmas takes priority through Dec 25.</p>
+                <p>With Event Mode and Auto Switching on, holiday effects alternate with regular effects until seven days before the holiday. Then only that holiday’s effects play through the day itself. Christmas takes priority through Dec 25.</p>
             </div>
             <div class="config-field">
                 <label for="global_autoResumeMinutes">Resume Auto Switching After (minutes)</label>
@@ -317,6 +325,7 @@ const char script_js[] PROGMEM = R"js(
 
   function animationsByName(animations) {
       return animations.slice().sort((a, b) =>
+          (a.holiday || '').localeCompare(b.holiday || '') ||
           a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}) || a.id - b.id);
   }
 
@@ -324,7 +333,11 @@ const char script_js[] PROGMEM = R"js(
     if (data.autoSwitching !== undefined) {
         document.getElementById('autoSwitch').checked = data.autoSwitching;
     }
-    // sleepEnabled is now in global modal, effectively read-only there until opened
+    const eventSwitch = document.getElementById('eventSwitch');
+    if (typeof data.eventMode === 'boolean' && !eventSwitch.dataset.saving) {
+        eventSwitch.checked = data.eventMode;
+        eventSwitch.disabled = false;
+    }
 
     if (data.animations) {
         const list = document.getElementById('animationsList');
@@ -337,6 +350,12 @@ const char script_js[] PROGMEM = R"js(
             const nameDiv = document.createElement('div');
             nameDiv.className = 'anim-name';
             nameDiv.innerHTML = `<span class="active-indicator ${isActive ? 'active' : ''}"></span>${anim.name}`;
+            if (anim.holiday) {
+                const caption = document.createElement('small');
+                caption.style.display = 'block';
+                caption.textContent = anim.holiday;
+                nameDiv.appendChild(caption);
+            }
             row.appendChild(nameDiv);
 
             const controls = document.createElement('div');
@@ -365,6 +384,26 @@ const char script_js[] PROGMEM = R"js(
     }
   }
 
+  async function toggleEventMode(input) {
+    const enabled = input.checked;
+    input.disabled = true;
+    input.dataset.saving = 'true';
+    try {
+      const response = await fetch('/api/config/global', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({eventMode: enabled})
+      });
+      if (!response.ok) throw new Error();
+    } catch {
+      input.checked = !enabled;
+      alert('Could not save Event Mode');
+    } finally {
+      delete input.dataset.saving;
+      input.disabled = false;
+    }
+  }
+
   function toggleAutoSwitch() {
     fetch('/api/autoswitch', {
       method: 'POST',
@@ -388,7 +427,7 @@ const char script_js[] PROGMEM = R"js(
           if (data.rainbowBrightness !== undefined) {
               document.getElementById('global_rainbowBrightness').value = data.rainbowBrightness;
           }
-          document.getElementById('global_eventLeadDays').value = data.eventLeadDays || 0;
+          document.getElementById('global_eventLeadDays').value = data.eventLeadDays || 14;
           if (data.autoResumeMinutes !== undefined) {
               document.getElementById('global_autoResumeMinutes').value = data.autoResumeMinutes;
           }
@@ -410,13 +449,13 @@ const char script_js[] PROGMEM = R"js(
                   const check = document.createElement('input');
                   check.type = 'checkbox';
                   check.id = 'global_anim_' + anim.id;
-                  check.checked = anim.enabled;
+                  check.defaultChecked = check.checked = anim.enabled;
                   check.style.width = 'auto';
                   check.style.marginRight = '10px';
                   
                   const label = document.createElement('label');
                   label.htmlFor = 'global_anim_' + anim.id;
-                  label.innerText = anim.name;
+                  label.innerText = anim.holiday ? anim.holiday + ' · ' + anim.name : anim.name;
                   label.style.cursor = 'pointer';
                   label.style.marginBottom = '0';
                   
@@ -451,6 +490,7 @@ const char script_js[] PROGMEM = R"js(
           return;
       }
       const config = {
+          eventMode: document.getElementById('eventSwitch').checked,
           eventLeadDays: Number(document.getElementById('global_eventLeadDays').value),
           autoResumeMinutes: autoResumeMinutes,
           rainbowBrightness: parseInt(document.getElementById('global_rainbowBrightness').value),
@@ -468,6 +508,7 @@ const char script_js[] PROGMEM = R"js(
       const container = document.getElementById('global_animationsList');
       const inputs = container.querySelectorAll('input[type=checkbox]');
       inputs.forEach(input => {
+          if (input.checked === input.defaultChecked) return;
           const id = parseInt(input.id.replace('global_anim_', ''));
           config.animations.push({
               id: id,

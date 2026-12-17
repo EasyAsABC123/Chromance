@@ -22,6 +22,7 @@ public:
     // 0 keeps manual mode indefinitely. Changing the window while paused
     // starts a fresh countdown from the setting change.
     static constexpr int MAX_AUTO_RESUME_MINUTES = 1440;
+    bool isEventModeEnabled() const { return eventLeadDays != 0; }
     int getEventLeadDays() const { return eventLeadDays; }
     int getAutoResumeMinutes() const { return autoResumeMinutes; }
     void setAutoResumeMinutes(int minutes);
@@ -36,7 +37,9 @@ private:
     bool sleepEnabled;
     int rainbowBrightness;
     int autoResumeMinutes;
+    bool applyEventSettings(const JsonObject &doc);
     int eventLeadDays = 0;
+    int preferredEventLeadDays = 14;
     const char *configFilename = "/config.json";
     AnimationController* animationController = nullptr;
 };

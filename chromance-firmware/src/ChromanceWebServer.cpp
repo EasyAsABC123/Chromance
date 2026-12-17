@@ -130,6 +130,7 @@ void ChromanceWebServer::setupRoutes()
                     JsonObject item = anims.add<JsonObject>();
                     item["id"] = i;
                     item["name"] = anim->getName();
+                    if (anim->holiday() != Holiday::None) item["holiday"] = holidayName(anim->holiday());
                     item["enabled"] = anim->isEnabled();
                 }
             }
@@ -145,6 +146,10 @@ void ChromanceWebServer::setupRoutes()
             JsonDocument doc;
             if (len != total || deserializeJson(doc, data, len)) {
                 request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Invalid JSON\"}");
+                return;
+            }
+            if (doc.containsKey("eventMode") && !doc["eventMode"].is<bool>()) {
+                request->send(400, "application/json", R"({"status":"error","message":"eventMode must be boolean"})");
                 return;
             }
             if (doc.containsKey("eventLeadDays") &&
@@ -405,6 +410,7 @@ String ChromanceWebServer::getStatusJson()
         const char *name;
         bool enabled;
         bool hasConfig;
+        Holiday holiday;
     };
     // Registry membership is immutable after init(), before the web server
     // starts. Reserve outside the render lock so the snapshot cannot allocate.
@@ -414,6 +420,7 @@ String ChromanceWebServer::getStatusJson()
     byte currentAnimation;
     bool autoSwitching;
     bool sleepEnabled;
+    bool eventMode;
     bool autoResumePending;
     uint32_t autoResumeRemainingSeconds;
     int autoResumeMinutes;
@@ -422,6 +429,7 @@ String ChromanceWebServer::getStatusJson()
         currentAnimation = animationController.getCurrentAnimation();
         autoSwitching = animationController.isAutoSwitching();
         sleepEnabled = configuration.isSleepEnabled();
+        eventMode = configuration.isEventModeEnabled();
         autoResumeMinutes = configuration.getAutoResumeMinutes();
         autoResumePending = animationController.isAutoResumePending();
         autoResumeRemainingSeconds = animationController.getAutoResumeRemainingSeconds();
@@ -429,7 +437,7 @@ String ChromanceWebServer::getStatusJson()
         {
             Animation *anim = animationController.getAnimation(i);
             if (anim)
-                animations.push_back({i, anim->getName(), anim->isEnabled(), anim->hasConfig()});
+                animations.push_back({i, anim->getName(), anim->isEnabled(), anim->hasConfig(), anim->holiday()});
         }
     }
 
@@ -438,7 +446,7 @@ String ChromanceWebServer::getStatusJson()
     JsonDocument doc;
     doc["type"] = "status";
     doc["uptimeMs"] = millis();
-    doc["firmwareRevision"] = "holiday-1";
+    doc["firmwareRevision"] = "holiday-2";
 #ifdef ESP32
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["resetReason"] = static_cast<int>(esp_reset_reason());
@@ -450,6 +458,7 @@ String ChromanceWebServer::getStatusJson()
     doc["currentAnimation"] = currentAnimation;
     doc["autoSwitching"] = autoSwitching;
     doc["sleepEnabled"] = sleepEnabled;
+    doc["eventMode"] = eventMode;
     doc["autoResumeMinutes"] = autoResumeMinutes;
     doc["autoResumePending"] = autoResumePending;
     doc["autoResumeRemainingSeconds"] = autoResumeRemainingSeconds;
@@ -460,6 +469,7 @@ String ChromanceWebServer::getStatusJson()
         JsonObject animObj = anims.add<JsonObject>();
         animObj["id"] = anim.id;
         animObj["name"] = anim.name;
+        if (anim.holiday != Holiday::None) animObj["holiday"] = holidayName(anim.holiday);
         animObj["enabled"] = anim.enabled;
         animObj["hasConfig"] = anim.hasConfig;
     }

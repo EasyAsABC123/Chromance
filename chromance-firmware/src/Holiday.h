@@ -2,6 +2,19 @@
 
 enum class Holiday { None, Valentine, Independence, Halloween, Christmas, NewYear };
 
+inline const char *holidayName(Holiday holiday)
+{
+    switch (holiday)
+    {
+        case Holiday::Valentine: return "Valentine's Day";
+        case Holiday::Independence: return "July 4";
+        case Holiday::Halloween: return "Halloween";
+        case Holiday::Christmas: return "Christmas";
+        case Holiday::NewYear: return "New Year's Day";
+        default: return "";
+    }
+}
+
 inline bool validEventLead(int days)
 {
     return days == 0 || (days >= 7 && days <= 14);

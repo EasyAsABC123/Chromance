@@ -49,7 +49,12 @@ private:
             "RainbowRadiateAnimation", "RandomAnimation", "SearchlightAnimation", "ShootingStarAnimation",
             "SnakeAnimation", "StarburstAnimation", "WaterAnimation", "WaveAnimation",
             "AuroraAnimation", "ColorWavesAnimation", "LavaLampAnimation", "NoiseDriftAnimation", "OceanWavesAnimation",
-        "RosePulseAnimation", "LibertyWavesAnimation", "GhostLightsAnimation", "CandyCaneAnimation", "MidnightSparksAnimation"
+            "RosePulseAnimation", "LibertyWavesAnimation", "GhostLightsAnimation", "CandyCaneAnimation", "MidnightSparksAnimation",
+            "LoveLettersAnimation", "TwinHeartsAnimation", "RosePetalsAnimation", "SilkRibbonsAnimation",
+            "PatriotPinwheelAnimation", "RocketTrailsAnimation", "StarSpanglesAnimation", "ParadeMarchAnimation",
+            "SpiderWebAnimation", "WitchBrewAnimation", "BatWingsAnimation", "HauntedVortexAnimation",
+            "SnowfallAnimation", "TreeLightsAnimation", "HearthGlowAnimation", "ChristmasStarAnimation",
+            "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation"
         };
         const int count = sizeof(names) / sizeof(names[0]);
         for (int i = 0; i < count; ++i) if (name == names[i]) return i;

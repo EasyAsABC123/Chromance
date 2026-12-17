@@ -158,18 +158,33 @@ void AnimationController::setLocalDate(int month, int day)
 byte AnimationController::getNextAnimation()
 {
   const Holiday event = holidayForDate(localMonth, localDay, configuration.getEventLeadDays());
-  if (event != Holiday::None)
-  {
-    for (byte i = 0; i < animations.size(); ++i)
-      if (animations[i]->holiday() == event && animations[i]->isEnabled()) return i;
-  }
-
-  // Seasonal effects remain manually selectable year-round. Leave one
-  // immediately on the next automatic check when its window closes.
+  const bool exclusive = event != Holiday::None && holidayForDate(localMonth, localDay, 7) == event;
   const byte current = currentAutoPulseType;
-  const bool regular = current < animations.size() &&
-      animations[current]->holiday() == Holiday::None && animations[current]->isEnabled();
-  if (regular && millis() - lastAutoPulseChange < Constants::RIPPLE_TIMEOUT) return current;
+  Animation *active = getAnimation(current);
+  const bool enabled = active && active->isEnabled();
+  const bool regular = enabled && active->holiday() == Holiday::None;
+  const bool seasonal = enabled && event != Holiday::None && active->holiday() == event;
+  if ((seasonal || (regular && !exclusive)) &&
+      millis() - lastAutoPulseChange < Constants::RIPPLE_TIMEOUT) return current;
+
+  // Alternate during the lead-in. Cycle in registry order so each enabled
+  // holiday effect gets a full slot before any repeat.
+  if (event != Holiday::None && (exclusive || !seasonal || !numberOfAutoPulseTypes))
+  {
+    const byte previous = seasonal ? current : lastHolidayEffect;
+    const size_t start = previous < animations.size() && animations[previous]->holiday() == event
+        ? previous + 1 : 0;
+    for (size_t offset = 0; offset < animations.size(); ++offset)
+    {
+      const byte i = (start + offset) % animations.size();
+      if (animations[i]->holiday() == event && animations[i]->isEnabled())
+      {
+        lastHolidayEffect = i;
+        return i;
+      }
+    }
+    if (exclusive) return 255;
+  }
 
   const int choices = numberOfAutoPulseTypes - (regular ? 1 : 0);
   if (choices <= 0) return regular ? current : 255;

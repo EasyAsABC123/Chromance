@@ -106,7 +106,12 @@ void checkStableIds()
         "RainbowRadiateAnimation", "RandomAnimation", "SearchlightAnimation", "ShootingStarAnimation",
         "SnakeAnimation", "StarburstAnimation", "WaterAnimation", "WaveAnimation",
         "AuroraAnimation", "ColorWavesAnimation", "LavaLampAnimation", "NoiseDriftAnimation", "OceanWavesAnimation",
-        "RosePulseAnimation", "LibertyWavesAnimation", "GhostLightsAnimation", "CandyCaneAnimation", "MidnightSparksAnimation"
+        "RosePulseAnimation", "LibertyWavesAnimation", "GhostLightsAnimation", "CandyCaneAnimation", "MidnightSparksAnimation",
+        "LoveLettersAnimation", "TwinHeartsAnimation", "RosePetalsAnimation", "SilkRibbonsAnimation",
+        "PatriotPinwheelAnimation", "RocketTrailsAnimation", "StarSpanglesAnimation", "ParadeMarchAnimation",
+        "SpiderWebAnimation", "WitchBrewAnimation", "BatWingsAnimation", "HauntedVortexAnimation",
+        "SnowfallAnimation", "TreeLightsAnimation", "HearthGlowAnimation", "ChristmasStarAnimation",
+        "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation"
     };
     const auto entries = AnimationRegistry::getInstance().getSortedEntries();
     const size_t count = sizeof(expected) / sizeof(expected[0]);
@@ -289,7 +294,12 @@ void test_smooth_animations()
                     std::fabs(below.b - above.b) < 0.02f);
     }
 
-    for (const char *name : {"Rose Pulse", "Liberty Waves", "Ghost Lights", "Candy Cane", "Midnight Sparks"})
+    for (const char *name : {"Rose Pulse", "Liberty Waves", "Ghost Lights", "Candy Cane", "Midnight Sparks",
+        "Love Letters", "Twin Hearts", "Rose Petals", "Silk Ribbons",
+        "Patriot Pinwheel", "Rocket Trails", "Star Spangles", "Parade March",
+        "Spider Web", "Witch Brew", "Bat Wings", "Haunted Vortex",
+        "Snowfall", "Tree Lights", "Hearth Glow", "Christmas Star",
+        "Confetti Rain", "Champagne Fizz", "Clock Hands", "Disco Ball"})
     {
         FlowTest::checkEffect(name);
         FlowTest::checkContrastCycle(name);

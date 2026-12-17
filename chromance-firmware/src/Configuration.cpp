@@ -37,7 +37,8 @@ void Configuration::serialize(JsonObject &doc)
 {
     doc["sleepEnabled"] = sleepEnabled;
     doc["rainbowBrightness"] = rainbowBrightness;
-    doc["eventLeadDays"] = eventLeadDays;
+    doc["eventMode"] = isEventModeEnabled();
+    doc["eventLeadDays"] = preferredEventLeadDays;
     doc["autoResumeMinutes"] = autoResumeMinutes;
 
     if (animationController) {
@@ -54,15 +55,24 @@ void Configuration::serialize(JsonObject &doc)
     }
 }
 
-void Configuration::deserialize(const JsonObject &doc)
+bool Configuration::applyEventSettings(const JsonObject &doc)
 {
-    bool changed = false;
-    if (doc["eventLeadDays"].is<int>() && validEventLead(doc["eventLeadDays"]) &&
-        eventLeadDays != doc["eventLeadDays"].as<int>())
+    const int previous = eventLeadDays;
+    const int preferred = preferredEventLeadDays;
+    // Older clients and saved files use a zero lead to turn the mode off.
+    if (doc["eventLeadDays"].is<int>() && validEventLead(doc["eventLeadDays"]))
     {
         eventLeadDays = doc["eventLeadDays"];
-        changed = true;
+        if (eventLeadDays) preferredEventLeadDays = eventLeadDays;
     }
+    if (doc["eventMode"].is<bool>())
+        eventLeadDays = doc["eventMode"].as<bool>() ? preferredEventLeadDays : 0;
+    return previous != eventLeadDays || preferred != preferredEventLeadDays;
+}
+
+void Configuration::deserialize(const JsonObject &doc)
+{
+    bool changed = applyEventSettings(doc);
     if (doc["sleepEnabled"].is<bool>())
     {
         bool newSleep = doc["sleepEnabled"];
@@ -161,8 +171,7 @@ void Configuration::load()
     }
 
     // Load values directly without triggering save()
-    if (doc["eventLeadDays"].is<int>() && validEventLead(doc["eventLeadDays"]))
-        eventLeadDays = doc["eventLeadDays"];
+    applyEventSettings(doc.as<JsonObject>());
     if (doc["sleepEnabled"].is<bool>())
     {
         sleepEnabled = doc["sleepEnabled"];

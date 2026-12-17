@@ -97,4 +97,361 @@ public:
 };
 REGISTER_ANIMATION(MidnightSparksAnimation)
 
+float radius(float x, float y)
+{
+    return std::sqrt(x * x + y * y);
+}
+
+float shimmer(float x, float y, float t)
+{
+    return 0.64f + 0.36f * std::sin(13 * x + 9 * y + 2.5f * t);
+}
+
+class SeasonalPattern : public SmoothAnimation
+{
+public:
+    SeasonalPattern(AnimationController &controller, int palette, Holiday event, const char *name)
+        : SmoothAnimation(controller, palette), event(event), name(name) {}
+    const char *getName() const override { return name; }
+    Holiday holiday() const override { return event; }
+
+private:
+    Holiday event;
+    const char *name;
+};
+
+class LoveLettersAnimation : public SeasonalPattern
+{
+public:
+    explicit LoveLettersAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::ROSE, Holiday::Valentine, "Love Letters") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(1.6f * (y - std::fabs(x) * 0.6f) - t * 0.22f);
+        return Flow::multiply(colorAt(x * 0.45f + t * 0.06f), light);
+    }
+};
+REGISTER_ANIMATION(LoveLettersAnimation)
+
+class TwinHeartsAnimation : public SeasonalPattern
+{
+public:
+    explicit TwinHeartsAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::ROSE, Holiday::Valentine, "Twin Hearts") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(1.5f * radius(std::fabs(x) - 0.52f, y) - t * 0.23f);
+        return Flow::multiply(colorAt(y * 0.35f - t * 0.08f), light);
+    }
+};
+REGISTER_ANIMATION(TwinHeartsAnimation)
+
+class RosePetalsAnimation : public SeasonalPattern
+{
+public:
+    explicit RosePetalsAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::ROSE, Holiday::Valentine, "Rose Petals") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float r = radius(x, y);
+        const float angle = std::atan2(y, x);
+        const float light = band(1.3f * r + 0.26f * std::sin(5 * angle + t) - t * 0.15f);
+        return Flow::multiply(colorAt(r + t * 0.09f), light);
+    }
+};
+REGISTER_ANIMATION(RosePetalsAnimation)
+
+class SilkRibbonsAnimation : public SeasonalPattern
+{
+public:
+    explicit SilkRibbonsAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::ROSE, Holiday::Valentine, "Silk Ribbons") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(y * 1.7f + 0.52f * std::sin(4 * x + t));
+        return Flow::multiply(colorAt(x - t * 0.1f), light);
+    }
+};
+REGISTER_ANIMATION(SilkRibbonsAnimation)
+
+class PatriotPinwheelAnimation : public SeasonalPattern
+{
+public:
+    explicit PatriotPinwheelAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::LIBERTY, Holiday::Independence, "Patriot Pinwheel") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float r = radius(x, y);
+        const float angle = std::atan2(y, x);
+        const float light = band(6 * angle / Flow::TAU + 0.48f * r - t * 0.21f);
+        return Flow::multiply(colorAt(2 * angle / Flow::TAU + 0.16f * r - t * 0.07f), light);
+    }
+};
+REGISTER_ANIMATION(PatriotPinwheelAnimation)
+
+class RocketTrailsAnimation : public SeasonalPattern
+{
+public:
+    explicit RocketTrailsAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::LIBERTY, Holiday::Independence, "Rocket Trails") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(2 * x) * band(0.65f * y + 0.36f * t + 0.35f * std::sin(5 * x));
+        return Flow::multiply(colorAt(0.66f * x), light);
+    }
+};
+REGISTER_ANIMATION(RocketTrailsAnimation)
+
+class StarSpanglesAnimation : public SeasonalPattern
+{
+public:
+    explicit StarSpanglesAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::LIBERTY, Holiday::Independence, "Star Spangles") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(2.3f * x + y) * band(2.1f * y) * shimmer(x, y, t);
+        return Flow::multiply(colorAt(x * 0.3f + y * 0.6f + t * 0.1f), light);
+    }
+};
+REGISTER_ANIMATION(StarSpanglesAnimation)
+
+class ParadeMarchAnimation : public SeasonalPattern
+{
+public:
+    explicit ParadeMarchAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::LIBERTY, Holiday::Independence, "Parade March") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(2 * x - t * 0.28f + 0.28f * std::cos(6 * y));
+        return Flow::multiply(colorAt((2 * x - t * 0.28f) / 3), light);
+    }
+};
+REGISTER_ANIMATION(ParadeMarchAnimation)
+
+class SpiderWebAnimation : public SeasonalPattern
+{
+public:
+    explicit SpiderWebAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::SPOOKY, Holiday::Halloween, "Spider Web") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float r = radius(x, y);
+        const float angle = std::atan2(y, x);
+        const float light = band(1.8f * r + 0.13f * std::cos(8 * angle) - t * 0.12f);
+        return Flow::multiply(colorAt(angle / Flow::TAU + t * 0.08f), light);
+    }
+};
+REGISTER_ANIMATION(SpiderWebAnimation)
+
+class WitchBrewAnimation : public SeasonalPattern
+{
+public:
+    explicit WitchBrewAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::SPOOKY, Holiday::Halloween, "Witch Brew") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(1.25f * y + t * 0.18f + 0.30f * std::sin(x * 6 + t)) * shimmer(x, y, t);
+        return Flow::multiply(colorAt(y * 0.4f - t * 0.07f), light);
+    }
+};
+REGISTER_ANIMATION(WitchBrewAnimation)
+
+class BatWingsAnimation : public SeasonalPattern
+{
+public:
+    explicit BatWingsAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::SPOOKY, Holiday::Halloween, "Bat Wings") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(1.5f * y - 0.48f * std::sin(4 * std::fabs(x) - 1.6f * t));
+        return Flow::multiply(colorAt(std::fabs(x) * 0.5f + t * 0.04f), light);
+    }
+};
+REGISTER_ANIMATION(BatWingsAnimation)
+
+class HauntedVortexAnimation : public SeasonalPattern
+{
+public:
+    explicit HauntedVortexAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::SPOOKY, Holiday::Halloween, "Haunted Vortex") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float r = radius(x, y);
+        const float angle = std::atan2(y, x);
+        const float light = band(3 * angle / Flow::TAU - 1.45f * r + 0.21f * t);
+        return Flow::multiply(colorAt(r * 0.65f - t * 0.12f), light);
+    }
+};
+REGISTER_ANIMATION(HauntedVortexAnimation)
+
+class SnowfallAnimation : public SeasonalPattern
+{
+public:
+    explicit SnowfallAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::HOLLY, Holiday::Christmas, "Snowfall") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(x * 2.4f + 0.14f * std::sin(t + y * 3)) * band(y * 1.7f - t * 0.38f + std::sin(x * 5));
+        return Flow::multiply(colorAt(0.33f + 0.025f * std::sin(x * 4 + t)), light);
+    }
+};
+REGISTER_ANIMATION(SnowfallAnimation)
+
+class TreeLightsAnimation : public SeasonalPattern
+{
+public:
+    explicit TreeLightsAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::HOLLY, Holiday::Christmas, "Tree Lights") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(2.2f * x + y) * band(2.1f * y + 0.2f * std::sin(5 * x)) * shimmer(x, y, t);
+        return Flow::multiply(colorAt(x + y + t * 0.08f), light);
+    }
+};
+REGISTER_ANIMATION(TreeLightsAnimation)
+
+class HearthGlowAnimation : public SeasonalPattern
+{
+public:
+    explicit HearthGlowAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::HOLLY, Holiday::Christmas, "Hearth Glow") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = Flow::smoothstep(1.6f * y + 0.18f + 0.28f * std::sin(x * 9 + t * 2)) * shimmer(x, y, t);
+        return Flow::multiply(colorAt(0.18f + 0.11f * std::sin(6 * y + 1.7f * t + x * 3)), light);
+    }
+};
+REGISTER_ANIMATION(HearthGlowAnimation)
+
+class ChristmasStarAnimation : public SeasonalPattern
+{
+public:
+    explicit ChristmasStarAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::HOLLY, Holiday::Christmas, "Christmas Star") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float r = radius(x, y);
+        const float angle = std::atan2(y, x);
+        const float light = band(1.25f * r - 0.25f * std::cos(6 * angle) - 0.12f * std::sin(t));
+        return Flow::multiply(colorAt(r * 0.7f + t * 0.05f), light);
+    }
+};
+REGISTER_ANIMATION(ChristmasStarAnimation)
+
+class ConfettiRainAnimation : public SeasonalPattern
+{
+public:
+    explicit ConfettiRainAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::CHAMPAGNE, Holiday::NewYear, "Confetti Rain") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(2.4f * x + 0.3f * std::sin(4 * y + t)) * band(2 * y - t * 0.42f + x);
+        return Flow::multiply(colorAt(x + y * 0.5f + t * 0.18f), light);
+    }
+};
+REGISTER_ANIMATION(ConfettiRainAnimation)
+
+class ChampagneFizzAnimation : public SeasonalPattern
+{
+public:
+    explicit ChampagneFizzAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::CHAMPAGNE, Holiday::NewYear, "Champagne Fizz") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(2 * x + 0.18f * std::cos(5 * y - t)) * band(1.45f * y + t * 0.34f + std::sin(4 * x));
+        return Flow::multiply(colorAt(0.22f + 0.14f * std::cos(x * 4 + t)), light);
+    }
+};
+REGISTER_ANIMATION(ChampagneFizzAnimation)
+
+class ClockHandsAnimation : public SeasonalPattern
+{
+public:
+    explicit ClockHandsAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::CHAMPAGNE, Holiday::NewYear, "Clock Hands") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float r = radius(x, y);
+        const float angle = std::atan2(y, x);
+        const float light = band(2 * angle / Flow::TAU - t * 0.12f) * (0.6f + 0.4f * band(3 * r - t * 0.3f));
+        return Flow::multiply(colorAt(r + t * 0.12f), light);
+    }
+};
+REGISTER_ANIMATION(ClockHandsAnimation)
+
+class DiscoBallAnimation : public SeasonalPattern
+{
+public:
+    explicit DiscoBallAnimation(AnimationController &controller)
+        : SeasonalPattern(controller, Flow::CHAMPAGNE, Holiday::NewYear, "Disco Ball") {}
+
+    Flow::Color sample(float x, float y, float t) const override
+    {
+        x *= scale;
+        y *= scale;
+        const float light = band(1.8f * (x * std::cos(t * 0.22f) + y * std::sin(t * 0.22f))) *
+                            band(1.5f * (y * std::cos(t * 0.22f) - x * std::sin(t * 0.22f))) *
+                            shimmer(x, y, t);
+        return Flow::multiply(colorAt(x - y + t * 0.16f), light);
+    }
+};
+REGISTER_ANIMATION(DiscoBallAnimation)
+
 } // namespace
