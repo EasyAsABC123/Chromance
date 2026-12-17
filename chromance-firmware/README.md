@@ -137,12 +137,25 @@ You can pass arguments to control the emulation:
 | `-d`, `--duration` | `<ms>` | Run the emulator for a specific duration in milliseconds. |
 | `-a`, `--animation`| `<id>` | Force a specific animation to run. |
 | `-m`, `--multiplier`| `<float>` | Speed up or slow down time (e.g., `2.0` for 2x speed). |
+| `--colors` | `expected`, `output`, `compare` | Show requested RGB, calibrated and power-limited LED bytes, or both views together. |
+| `--capture` | CSV path | Export frames at 1x using `-a` and `-d`. |
 | `--validate-sleep` | None | Run concurrent shutdown controls and verify the final mock strip output stays black. |
 
 **Example:** Run "Bouncing Balls" (ID 1) for 10 seconds at double speed.
 ```bash
 ./run_emulator.sh -d 10000 -a 1 -m 2.0
 ```
+
+### Compare animation and LED colors
+
+In the dashboard’s **Live emulator**, choose **Compare** and click or tap a point on either preview. Both readouts follow the same LED. The slider selects individual LEDs, including overlapping endpoints. **Match preview brightness** scales the output drawing to the expected peak channel at each LED while keeping the numeric readouts exact. **Freeze preview** holds the displayed frame while wall playback continues. LED output shows the RGB bytes sent to the strips after green correction and current limiting. Diffusers, LEDs and camera processing affect the observed color.
+
+```bash
+./run_emulator.sh -a 32 -d 10000 --colors compare
+./run_emulator.sh -a 32 -d 10000 --colors compare --capture /tmp/candy.csv
+```
+
+The terminal defaults to expected colors. CSV defaults to LED output. Compare CSV alternates `expected_` and `output_` columns for each LED in segment order. The peak current always uses the physical output model.
 
 ### Creating a New Animation
 

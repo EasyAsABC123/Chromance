@@ -83,6 +83,8 @@ void LedController::begin()
 #endif
   initStrips();
   clear();
+  memset(expected, 0, sizeof(expected));
+  memset(output, 0, sizeof(output));
 
   for (int i = 0; i < Constants::NUMBER_OF_STRIPS; i++)
   {
@@ -96,6 +98,8 @@ void LedController::begin()
 void LedController::prepareForDeepSleep()
 {
   clear();
+  memset(expected, 0, sizeof(expected));
+  memset(output, 0, sizeof(output));
   // The legacy NeoPixel RMT driver returns no delivery status. Repeat a full
   // physical-strip black frame, not just the mapped topology, so a missed or
   // interrupted one-shot transfer does not leave a strip at its last color.
@@ -238,6 +242,10 @@ void LedController::show()
         b = (byte)(b * scale);
       }
 
+      byte *pixel = output[segment][fromBottom];
+      pixel[0] = r;
+      pixel[1] = g;
+      pixel[2] = b;
       strips[stripIdx]->setPixelColor(
           ledIndex,
           r,
@@ -245,6 +253,8 @@ void LedController::show()
           b);
     }
   }
+
+  memcpy(expected, ledColors, sizeof(expected));
 
   // Measure the actual mapped bytes after scaling/truncation, rather than the
   // requested frame. Each strip retains its old output until show() latches it.

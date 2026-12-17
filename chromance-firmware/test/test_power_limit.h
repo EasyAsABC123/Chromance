@@ -76,6 +76,26 @@ void test_power_limit()
             TEST_ASSERT(leds.ledColors[0][0][channel] == sample[channel]);
     }
 
+    TEST_CASE("Preview pairs the completed animation and latched output across all strips");
+    for (int s = 0; s < Constants::NUMBER_OF_SEGMENTS; ++s)
+        for (int i = 0; i < Constants::LEDS_PER_SEGMENT; ++i)
+            leds.setPixelColor(s, i, s, 220, 4 * i);
+    leds.show();
+    leds.clear(); // The next working frame must not replace either preview.
+    for (int s = 0; s < Constants::NUMBER_OF_SEGMENTS; ++s)
+    {
+        const auto &map = Topology::ledAssignments[s];
+        const auto &pixels = leds.getStrip(map[0])->latchedPixels;
+        for (int i = 0; i < Constants::LEDS_PER_SEGMENT; ++i)
+        {
+            const auto &raw = leds.expectedFrame()[s][i];
+            const auto &out = leds.outputFrame()[s][i];
+            TEST_ASSERT(raw[0] == s && raw[1] == 220 && raw[2] == 4 * i);
+            TEST_ASSERT(Adafruit_NeoPixel::Color(out[0], out[1], out[2]) ==
+                        pixels.at(map[2] + (map[1] > map[2] ? i : -i)));
+        }
+    }
+
     TEST_CASE("Strip redistribution stays within budget at every physical latch");
     // The old numerical strip order would latch blue's new bright frame before
     // black's old bright frame went dark, approximately doubling dynamic load.

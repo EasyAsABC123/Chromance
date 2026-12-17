@@ -116,13 +116,12 @@ struct Pixel
   uint8_t r, g, b;
 };
 
-void printDisplay(LedController &ledController, AnimationController &animController)
-{
-  // Canvas size
-  const int WIDTH = 80;
-  const int HEIGHT = 26;
-  std::vector<std::vector<Pixel>> canvas(HEIGHT, std::vector<Pixel>(WIDTH, {' ', 0, 0, 0}));
+enum class Colors { Expected, Output, Compare };
 
+using Canvas = std::vector<std::vector<Pixel>>;
+
+void renderFrame(Canvas &canvas, const LedController::Frame &frame, int offset, int width, bool wiring)
+{
   // Draw Segments
   for (int s = 0; s < Constants::NUMBER_OF_SEGMENTS; s++)
   {
@@ -136,19 +135,24 @@ void printDisplay(LedController &ledController, AnimationController &animControl
     for (int i = 0; i < Constants::LEDS_PER_SEGMENT; i++)
     {
       float t = (float)i / (Constants::LEDS_PER_SEGMENT - 1);
-      int x = pB.x + (pA.x - pB.x) * t;
+      int x = (pB.x + (pA.x - pB.x) * t) * width / 80;
       int y = pB.y + (pA.y - pB.y) * t;
 
-      if (x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT)
+      if (x >= 0 && x < width && y >= 0 && y < 26)
       {
-        byte r = ledController.ledColors[s][i][0];
-        byte g = ledController.ledColors[s][i][1];
-        byte b = ledController.ledColors[s][i][2];
+        x += offset;
+        byte r = frame[s][i][0];
+        byte g = frame[s][i][1];
+        byte b = frame[s][i][2];
 
         // If LED is lit, use block char, else use a faint dot or line char
-        if (r > 10 || g > 10 || b > 10)
+        if (r || g || b)
         {
           canvas[y][x] = {'*', r, g, b}; // 'O' or '*' for lit LED
+        }
+        else if (!wiring)
+        {
+          if (canvas[y][x].ch == ' ') canvas[y][x] = {'.', 25, 25, 25};
         }
         else
         {
@@ -187,12 +191,21 @@ void printDisplay(LedController &ledController, AnimationController &animControl
   for (int n = 0; n < Constants::NUMBER_OF_NODES; n++)
   {
     Point p = getNodePos(n);
-    if (p.x >= 0 && p.x < WIDTH && p.y >= 0 && p.y < HEIGHT)
+    p.x = p.x * width / 80;
+    if (p.x >= 0 && p.x < width && p.y >= 0 && p.y < 26)
     {
       // White box for nodes
-      canvas[p.y][p.x] = {'#', 255, 255, 255};
+      canvas[p.y][p.x + offset] = {'#', 255, 255, 255};
     }
   }
+}
+
+void printDisplay(LedController &ledController, AnimationController &animController, Colors mode)
+{
+  const int width = mode == Colors::Compare ? 40 : 80;
+  Canvas canvas(26, std::vector<Pixel>(80, {' ', 0, 0, 0}));
+  if (mode != Colors::Output) renderFrame(canvas, ledController.expectedFrame(), 0, width, mode == Colors::Expected);
+  if (mode != Colors::Expected) renderFrame(canvas, ledController.outputFrame(), mode == Colors::Compare ? width : 0, width, false);
 
   // Buffer output to reduce flickering
   std::stringstream ss;
@@ -214,9 +227,13 @@ void printDisplay(LedController &ledController, AnimationController &animControl
   ss << "Animation: " << animName
      << " | Active Ripples: " << animController.getActiveRippleCount() << "\n";
 
-  for (int y = 0; y < HEIGHT; y++)
+  if (mode != Colors::Output) ss << std::left << std::setw(width) << "Expected RGB";
+  if (mode != Colors::Expected) ss << "LED output (calibrated + limited)";
+  ss << "\n";
+
+  for (int y = 0; y < 26; y++)
   {
-    for (int x = 0; x < WIDTH; x++)
+    for (int x = 0; x < 80; x++)
     {
       Pixel p = canvas[y][x];
       if (p.ch == ' ')
@@ -238,7 +255,7 @@ void printDisplay(LedController &ledController, AnimationController &animControl
 // Capture the physical mock strips, including every intermediate latch while
 // the four strips transition. Simulate 33 ms frames without wall-clock sleeps.
 int captureOutput(LedController &leds, AnimationController &controller,
-                  const std::string &path, unsigned long duration)
+                  const std::string &path, unsigned long duration, Colors mode)
 {
   std::ofstream out(path);
   if (!out) return 1;
@@ -250,8 +267,12 @@ int captureOutput(LedController &leds, AnimationController &controller,
     for (int i = 0; i < Constants::LEDS_PER_SEGMENT; ++i)
     {
       const float f = float(i) / (Constants::LEDS_PER_SEGMENT - 1);
-      out << "," << bottom.x + f * (top.x - bottom.x)
-          << ":" << bottom.y + f * (top.y - bottom.y);
+      auto column = [&](const char *prefix) {
+        out << "," << prefix << bottom.x + f * (top.x - bottom.x)
+            << ":" << bottom.y + f * (top.y - bottom.y);
+      };
+      if (mode == Colors::Compare) column("expected_");
+      column(mode == Colors::Compare ? "output_" : "");
     }
   }
   out << "\n";
@@ -275,12 +296,22 @@ int captureOutput(LedController &leds, AnimationController &controller,
     controller.update();
     overBudget |= peak > Constants::MAX_CURRENT_MA;
     out << std::dec << t << "," << std::fixed << std::setprecision(4) << peak << std::hex;
-    for (const auto &map : Topology::ledAssignments)
+    for (int s = 0; s < Constants::NUMBER_OF_SEGMENTS; ++s)
     {
+      const auto &map = Topology::ledAssignments[s];
       const auto &pixels = leds.getStrip(map[0])->latchedPixels;
       for (int i = 0; i < Constants::LEDS_PER_SEGMENT; ++i)
-        out << "," << std::setw(6) << std::setfill('0')
-            << pixels.at(map[2] + (map[1] > map[2] ? i : -i));
+      {
+        if (mode != Colors::Output)
+        {
+          const auto &rgb = leds.expectedFrame()[s][i];
+          out << "," << std::setw(6) << std::setfill('0')
+              << ((rgb[0] << 16) | (rgb[1] << 8) | rgb[2]);
+        }
+        if (mode != Colors::Expected)
+          out << "," << std::setw(6) << std::setfill('0')
+              << pixels.at(map[2] + (map[1] > map[2] ? i : -i));
+      }
     }
     out << "\n";
     ArduinoMock::advanceMillis(33);
@@ -295,6 +326,7 @@ int captureOutput(LedController &leds, AnimationController &controller,
 int main(int argc, char *argv[])
 {
   std::string capturePath;
+  std::string colors;
   long duration = 0;
   bool durationSet = false;
   bool listOnly = false;
@@ -308,7 +340,16 @@ int main(int argc, char *argv[])
   for (int i = 1; i < argc; ++i)
   {
     std::string arg = argv[i];
-    if (arg == "--capture" && i + 1 < argc)
+    if (arg == "--colors")
+    {
+      colors = ++i < argc ? argv[i] : "";
+      if (colors != "expected" && colors != "output" && colors != "compare")
+      {
+        std::cerr << "Use --colors expected|output|compare\n";
+        return 1;
+      }
+    }
+    else if (arg == "--capture" && i + 1 < argc)
     {
       capturePath = argv[++i];
     }
@@ -414,6 +455,9 @@ int main(int argc, char *argv[])
     ArduinoMock::advanceMillis(2000);
   }
 
+  if (colors.empty()) colors = capturePath.empty() ? "expected" : "output";
+  const Colors mode = colors == "compare" ? Colors::Compare :
+                      colors == "output" ? Colors::Output : Colors::Expected;
   if (!capturePath.empty())
   {
     if (duration <= 0 || !animationController.getAnimation(forceAnimation) || timeSpeed != 1.0f)
@@ -421,7 +465,7 @@ int main(int argc, char *argv[])
       std::cerr << "Capture requires a valid animation, positive duration and 1x speed.\n";
       return 1;
     }
-    return captureOutput(ledController, animationController, capturePath, duration);
+    return captureOutput(ledController, animationController, capturePath, duration, mode);
   }
 
   // Loop
@@ -443,7 +487,7 @@ int main(int argc, char *argv[])
     // Visualize
     if (frames % 2 == 0)
     { // 15fps update rate for terminal
-      printDisplay(ledController, animationController);
+      printDisplay(ledController, animationController, mode);
     }
     frames++;
 

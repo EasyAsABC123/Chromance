@@ -34,9 +34,15 @@ public:
 
   uint32_t ColorHSV(uint16_t hue, uint8_t sat, uint8_t val);
 
+  // Both views describe the last show(), even if the next animation
+  // has already started changing the working buffer.
+  using Frame = byte[Constants::NUMBER_OF_SEGMENTS][Constants::LEDS_PER_SEGMENT][3];
+  const Frame &expectedFrame() const { return expected; }
+  const Frame &outputFrame() const { return output; }
+
   // Raw access if needed (prefer methods above)
   // [Segment][LED][RGB]
-  byte ledColors[Constants::NUMBER_OF_SEGMENTS][Constants::LEDS_PER_SEGMENT][3];
+  Frame ledColors;
 
   void rainbow(uint16_t first_hue = 0, uint8_t brightness = 255);
 
@@ -47,6 +53,8 @@ public:
 #endif
 
 private:
+  Frame expected{};
+  Frame output{};
 #ifdef USING_DOTSTAR
   Adafruit_DotStar *strips[Constants::NUMBER_OF_STRIPS];
 #else

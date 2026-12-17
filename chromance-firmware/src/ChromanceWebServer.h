@@ -23,6 +23,7 @@ private:
     Configuration &configuration;
     std::vector<uint32_t> emulatorClients;
     std::set<uint32_t> clientsNeedingFullFrame;
+    std::set<uint32_t> pairedClients;
     std::vector<uint8_t> lastLedData;
     std::atomic<bool> pendingStatus{false};
 

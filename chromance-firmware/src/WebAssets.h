@@ -114,7 +114,37 @@ const char index_html[] PROGMEM = R"html(
         </div>
     </div>
 
-    <canvas id="emulatorCanvas" width="800" height="260"></canvas>
+    <section id="emulator" class="section" aria-label="Live emulator">
+      <div class="preview-header">
+        <strong>Live emulator</strong>
+        <select id="colorView" aria-label="Color view" onchange="toggleEmulator()">
+          <option value="expected">Expected</option>
+          <option value="output">LED output</option>
+          <option value="compare">Compare</option>
+        </select>
+      </div>
+      <p>Expected shows the animation’s RGB. LED output includes green calibration and power limiting. The wall can look different through the diffuser or a camera.</p>
+      <label id="matchRow" hidden><input id="match" type="checkbox"> Match preview brightness to compare hues. RGB values stay exact.</label>
+      <div id="previews">
+        <figure id="expectedPane">
+          <figcaption>Expected <code id="expectedRGB"></code></figcaption>
+          <canvas id="emulatorCanvas" width="800" height="260" aria-label="Expected animation"></canvas>
+        </figure>
+        <figure id="outputPane" hidden>
+          <figcaption>LED output <code id="outputRGB"></code></figcaption>
+          <canvas id="outputCanvas" width="800" height="260" aria-label="Calibrated LED output"></canvas>
+        </figure>
+      </div>
+      <div class="preview-header">
+        <label for="pixel">LED <span id="pixelNumber">1</span></label>
+        <input type="range" id="pixel" min="1" max="560" value="1">
+        <button id="freeze" class="btn-small" disabled>Freeze preview</button>
+      </div>
+      <p id="previewHint">Waiting for a frame…</p>
+      <details><summary>Why greens look different</summary>
+        <p>The strips lean teal, so the controller shifts some green and blue into red. On Candy Cane the camera measured bright green near 147° hue after calibration, down from 168°. These historical readings vary with exposure.</p>
+      </details>
+    </section>
 
     <div id="status" style="margin-top: 20px; font-size: 12px; color: #888;"></div>
   </div>
@@ -146,7 +176,18 @@ input:checked + .slider:before { -webkit-transform: translateX(26px); -ms-transf
 .section { border-top: 1px solid #555; margin-top: 20px; padding-top: 10px; text-align: left; }
 .config-field { margin: 10px 0; text-align: left; }
 .config-field label { display: block; margin-bottom: 5px; color: #aaa; }
-canvas { background: #000; border-radius: 5px; margin-top: 20px; width: 100%; max-width: 600px; aspect-ratio: 80/26; }
+#emulator { max-width: 720px; margin: 20px auto 0; }
+.preview-header, #previews, figcaption { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.preview-header select, .preview-header button { width: auto; margin: 0; font-size: 14px; }
+#pixel { flex: 1; min-width: 0; accent-color: #00bcd4; }
+#previews { margin: 14px 0; }
+#previews figure { flex: 1; min-width: 0; margin: 0; width: 100%; }
+figcaption { font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+figcaption code { color: #c4e3e7; font-size: 13px; }
+figcaption code::before { content: ""; display: inline-block; vertical-align: middle; margin-right: 6px; width: 13px; height: 13px; border: 1px solid #777; border-radius: 50%; background: var(--sample,transparent); }
+canvas { display: block; background: #000; border-radius: 5px; width: 100%; cursor: crosshair; }
+#emulator summary { color: #80deea; font-size: 14px; cursor: pointer; }
+@media (max-width: 620px) { #previews { flex-direction: column; } }
 
 .section { line-height: 1.4; }
 #playbackStatus { color: #c4e3e7; margin: 2px 0 18px; font-size: 14px; }
@@ -195,7 +236,13 @@ const char script_js[] PROGMEM = R"js(
   var gateway = `ws://${window.location.hostname}/ws`;
   var websocket;
   const canvas = document.getElementById('emulatorCanvas');
-  const ctx = canvas.getContext('2d');
+  const outputCanvas = document.getElementById('outputCanvas');
+  const colorView = document.getElementById('colorView');
+  const pixel = document.getElementById('pixel');
+  const freeze = document.getElementById('freeze');
+  const hint = document.getElementById('previewHint');
+  const matchBrightness = document.getElementById('match');
+  let outputState, points = [], frozen = false;
   let emulatorEnabled = true;
   let TOTAL_LEDS = 40 * 14;
   let LED_BUFFER_SIZE = TOTAL_LEDS * 3;
@@ -228,12 +275,13 @@ const char script_js[] PROGMEM = R"js(
   function onOpen(event) {
     console.log('Connection opened');
     startHeartbeat();
-    websocket.send(JSON.stringify({emulator: emulatorEnabled}));
+    toggleEmulator();
   }
 
   function onClose(event) {
     console.log('Connection closed');
     stopHeartbeat();
+    resetPreview();
     setTimeout(initWebSocket, 2000);
   }
 
@@ -251,10 +299,16 @@ const char script_js[] PROGMEM = R"js(
             LEDS_PER_SEGMENT = data.ledsPerSegment;
             TOTAL_LEDS = segmentConnections.length * LEDS_PER_SEGMENT;
             LED_BUFFER_SIZE = TOTAL_LEDS * 3;
-            if (ledState.length < LED_BUFFER_SIZE) {
-                ledState = new Uint8Array(LED_BUFFER_SIZE);
-            }
-            drawGrid();
+            pixel.max = TOTAL_LEDS;
+            points = segmentConnections.flatMap(([top, bottom]) => {
+                const a = nodePositions[bottom], b = nodePositions[top];
+                return Array.from({length: LEDS_PER_SEGMENT}, (_, i) => {
+                    const t = i / (LEDS_PER_SEGMENT - 1);
+                    return [canvas.width - (a.x + (b.x - a.x) * t) * SCALE_X,
+                            (a.y + (b.y - a.y) * t) * SCALE_Y];
+                });
+            });
+            resetPreview();
         } else if (data.type === 'status' || !data.type) {
             updateUI(data);
         }
@@ -264,12 +318,12 @@ const char script_js[] PROGMEM = R"js(
   function handleBinaryData(data) {
       if (data.length === 0) return;
       const type = data[0];
-      if (type === 0) { // Full
-          if (data.length - 1 <= LED_BUFFER_SIZE) {
-              ledState.set(data.subarray(1));
-          } else {
-               ledState.set(data.subarray(1, LED_BUFFER_SIZE + 1));
-          }
+      if (colorView.value !== 'expected') {
+          if (type !== 2 || data.length !== 1 + 2 * LED_BUFFER_SIZE) return;
+          ledState = data.subarray(1, 1 + LED_BUFFER_SIZE);
+          outputState = data.subarray(1 + LED_BUFFER_SIZE);
+      } else if (type === 0 && data.length === 1 + LED_BUFFER_SIZE) {
+          ledState = data.slice(1);
       } else if (type === 1) { // Diff
           if (data.length < 3) return;
           const count = (data[1] << 8) | data[2];
@@ -288,21 +342,37 @@ const char script_js[] PROGMEM = R"js(
               }
               ptr += 5;
           }
+      } else return;
+      if (!frozen) {
+          freeze.disabled = false;
+          hint.textContent = 'Select an LED in the preview or use the slider.';
+          renderPreview();
       }
-      drawLeds(ledState);
+  }
+
+  function resetPreview() {
+      frozen = false;
+      freeze.disabled = true;
+      freeze.textContent = 'Freeze preview';
+      hint.textContent = 'Waiting for a frame…';
+      ledState = new Uint8Array(LED_BUFFER_SIZE);
+      outputState = null;
+      document.getElementById('matchRow').hidden = colorView.value !== 'compare';
+      document.getElementById('expectedPane').hidden = colorView.value === 'output';
+      document.getElementById('outputPane').hidden = colorView.value === 'expected';
+      renderPreview();
   }
 
   function toggleEmulator() {
       // emulatorEnabled is set by checkbox in global settings or load
       if (websocket && websocket.readyState === WebSocket.OPEN) {
-          websocket.send(JSON.stringify({emulator: emulatorEnabled}));
+          websocket.send(JSON.stringify({emulator: emulatorEnabled, paired: colorView.value !== 'expected'}));
       }
-      const canvas = document.getElementById('emulatorCanvas');
-      canvas.style.display = emulatorEnabled ? 'block' : 'none';
-      if (emulatorEnabled && nodePositions.length > 0) drawGrid();
+      document.getElementById('emulator').hidden = !emulatorEnabled;
+      resetPreview();
   }
 
-  function drawGrid() {
+  function drawGrid(ctx) {
       if (!nodePositions.length || !segmentConnections.length) return;
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -320,35 +390,70 @@ const char script_js[] PROGMEM = R"js(
       });
   }
 
-  function drawLeds(data) {
-      if (!nodePositions.length || !segmentConnections.length) return;
-      drawGrid();
-      for (let s = 0; s < segmentConnections.length; s++) {
-        const seg = segmentConnections[s];
-        const p1 = nodePositions[seg[1]];
-        const p2 = nodePositions[seg[0]];
-        for (let i = 0; i < LEDS_PER_SEGMENT; i++) {
-            const baseIdx = (s * LEDS_PER_SEGMENT * 3) + (i * 3);
-            if (baseIdx + 2 >= data.length) continue;
-            const r = data[baseIdx];
-            const g = data[baseIdx+1];
-            const b = data[baseIdx+2];
-            const t = i / (LEDS_PER_SEGMENT - 1);
-            const x = p1.x + (p2.x - p1.x) * t;
-            const y = p1.y + (p2.y - p1.y) * t;
-            if (r > 5 || g > 5 || b > 5) {
-                ctx.fillStyle = `rgb(${r},${g},${b})`;
-                ctx.beginPath();
-                ctx.arc(canvas.width - (x * SCALE_X), y * SCALE_Y, 3, 0, 2 * Math.PI);
-                ctx.fill();
-            } else {
-                ctx.fillStyle = '#111';
-                ctx.beginPath();
-                ctx.arc(canvas.width - (x * SCALE_X), y * SCALE_Y, 1, 0, 2 * Math.PI);
-                ctx.fill();
-            }
-        }
+  let heldExpected, heldOutput;
+  freeze.onclick = () => {
+      frozen = !frozen;
+      if (frozen) {
+          heldExpected = ledState.slice();
+          heldOutput = outputState;
       }
+      freeze.textContent = frozen ? 'Resume preview' : 'Freeze preview';
+      hint.textContent = frozen ? 'Preview frozen. Playback continues on the wall.' : 'Select an LED in the preview or use the slider.';
+      renderPreview();
+  };
+  pixel.oninput = renderPreview;
+  matchBrightness.onchange = renderPreview;
+  for (const surface of [canvas, outputCanvas]) {
+      surface.onclick = event => {
+          const rect = surface.getBoundingClientRect();
+          const x = (event.clientX - rect.left) * surface.width / rect.width;
+          const y = (event.clientY - rect.top) * surface.height / rect.height;
+          let nearest = Infinity;
+          points.forEach(([px, py], i) => {
+              const distance = (x - px) ** 2 + (y - py) ** 2;
+              if (distance < nearest) { nearest = distance; pixel.value = i + 1; }
+          });
+          renderPreview();
+      };
+  }
+
+  function renderPreview() {
+      document.getElementById('pixelNumber').textContent = pixel.value;
+      if (colorView.value !== 'output')
+          drawLeds(canvas, frozen ? heldExpected : ledState, 'expectedRGB');
+      if (colorView.value !== 'expected')
+          drawLeds(outputCanvas, frozen ? heldOutput : outputState, 'outputRGB');
+  }
+
+  function drawLeds(surface, data, label) {
+      const ctx = surface.getContext('2d');
+      drawGrid(ctx);
+      const readout = document.getElementById(label);
+      if (freeze.disabled || !data || !points.length) {
+          readout.textContent = '—';
+          readout.style.removeProperty('--sample');
+          return;
+      }
+      const match = surface === outputCanvas && colorView.value === 'compare' && matchBrightness.checked;
+      const reference = frozen ? heldExpected : ledState;
+      points.forEach(([x, y], i) => {
+          const k = 3 * i;
+          const r = data[k], g = data[k+1], b = data[k+2];
+          const peak = Math.max(r, g, b);
+          const gain = match && peak ? Math.max(reference[k], reference[k+1], reference[k+2]) / peak : 1;
+          ctx.fillStyle = peak ? 'rgb(' + [r * gain, g * gain, b * gain] + ')' : '#111';
+          ctx.beginPath();
+          ctx.arc(x, y, peak ? 4 : 1, 0, 2 * Math.PI);
+          ctx.fill();
+      });
+      const selected = Number(pixel.value) - 1;
+      const rgb = data.subarray(3 * selected, 3 * selected + 3);
+      readout.textContent = 'RGB ' + rgb.join(', ');
+      readout.style.setProperty('--sample', 'rgb(' + rgb.join(',') + ')');
+      ctx.beginPath();
+      ctx.arc(...points[selected], 8, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
   }
 
   function animationsByName(animations) {

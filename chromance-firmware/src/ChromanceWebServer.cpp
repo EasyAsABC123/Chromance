@@ -277,6 +277,7 @@ void ChromanceWebServer::onEvent(AsyncWebSocket *server, AsyncWebSocketClient *c
             emulatorClients.erase(it);
         }
         clientsNeedingFullFrame.erase(client->id());
+        pairedClients.erase(client->id());
     }
     else if (type == WS_EVT_DATA)
     {
@@ -307,6 +308,10 @@ void ChromanceWebServer::handleWebSocketMessage(AsyncWebSocketClient *client, vo
             RuntimeLock guard;
             bool enabled = doc["emulator"];
             auto it = std::find(emulatorClients.begin(), emulatorClients.end(), client->id());
+            if (enabled && doc["paired"] == true)
+                pairedClients.insert(client->id());
+            else if (pairedClients.erase(client->id()) && enabled)
+                clientsNeedingFullFrame.insert(client->id());
             if (enabled)
             {
                 if (it == emulatorClients.end())
@@ -343,17 +348,31 @@ void ChromanceWebServer::broadcastLedData()
 
     constexpr size_t bufferSize = Constants::NUMBER_OF_SEGMENTS * Constants::LEDS_PER_SEGMENT * 3;
     std::array<uint8_t, bufferSize> frame;
-    std::vector<uint32_t> recipients;
+    std::vector<uint32_t> recipients, paired;
+    // Heap storage keeps both RGB planes off the network task stack.
+    static std::vector<uint8_t> pairPayload;
     std::set<uint32_t> fullRecipients;
     {
         RuntimeLock guard;
         if (emulatorClients.empty()) return;
-        recipients = emulatorClients;
+        for (uint32_t id : emulatorClients)
+            (pairedClients.count(id) ? paired : recipients).push_back(id);
         fullRecipients = clientsNeedingFullFrame;
         for (uint32_t id : recipients) clientsNeedingFullFrame.erase(id);
         const LedController &led = animationController.getLedController();
-        memcpy(frame.data(), &led.ledColors[0][0][0], bufferSize);
+        memcpy(frame.data(), led.expectedFrame(), bufferSize);
+        if (!paired.empty())
+        {
+            // Type 2 is self-contained so a dropped frame cannot desync the views.
+            pairPayload.resize(1 + 2 * bufferSize);
+            pairPayload[0] = 2;
+            memcpy(pairPayload.data() + 1, frame.data(), bufferSize);
+            memcpy(pairPayload.data() + 1 + bufferSize, led.outputFrame(), bufferSize);
+        }
     }
+    for (uint32_t id : paired)
+        if (ws.availableForWrite(id)) ws.binary(id, pairPayload.data(), pairPayload.size());
+    if (recipients.empty()) return;
     const uint8_t *currentData = frame.data();
 
     // Initialize lastLedData if empty
@@ -480,7 +499,7 @@ String ChromanceWebServer::getStatusJson()
     JsonDocument doc;
     doc["type"] = "status";
     doc["uptimeMs"] = millis();
-    doc["firmwareRevision"] = "holiday-10";
+    doc["firmwareRevision"] = "holiday-11";
 #ifdef ESP32
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["resetReason"] = static_cast<int>(esp_reset_reason());
