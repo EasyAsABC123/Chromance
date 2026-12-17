@@ -30,7 +30,7 @@ struct Fixture
     int id(const char *name)
     {
         for (int i = 0; i < controller.getAnimationCount(); ++i)
-            if (std::strcmp(controller.getAnimation(i)->getName(), name) == 0) return i;
+            if (controller.getAnimation(i) && std::strcmp(controller.getAnimation(i)->getName(), name) == 0) return i;
         TEST_ASSERT(false); // Missing names must fail rather than silently selecting 255.
         return 255;
     }
@@ -81,7 +81,7 @@ void test_transitions()
             JsonDocument doc;
             JsonObject config = doc.to<JsonObject>();
             config["enabled"] = i == center || i == wave;
-            fixture.controller.getAnimation(i)->setConfig(config);
+            if (fixture.controller.getAnimation(i)) fixture.controller.getAnimation(i)->setConfig(config);
         }
         fixture.controller.recalculateAutoPulseTypes();
         fixture.controller.startAnimation(center);

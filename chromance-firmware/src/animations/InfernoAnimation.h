@@ -12,6 +12,9 @@ public:
     void run() override;
     bool canBePreempted() override;
     bool isFinished() override;
+    bool inPlaylist(Holiday list) const override {
+        return list == Holiday::None || list == Holiday::Christmas;
+    }
     const char *getName() const override { return "Inferno"; }
 
 private:

@@ -24,7 +24,7 @@ inline Result run(LedController& leds, AnimationController& controller, bool use
 {
     int effect = -1;
     for (int i = 0; i < controller.getAnimationCount(); ++i)
-        if (std::strcmp(controller.getAnimation(i)->getName(), "Color Waves") == 0) effect = i;
+        if (controller.getAnimation(i) && std::strcmp(controller.getAnimation(i)->getName(), "Color Waves") == 0) effect = i;
     if (effect < 0) return {false, false, false};
     controller.setAutoSwitching(false);
     controller.startAnimation(effect);

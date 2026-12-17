@@ -11,6 +11,9 @@ public:
   void update() override;
   bool isFinished() override;
   bool canBePreempted() override;
+  bool inPlaylist(Holiday list) const override {
+      return list == Holiday::None || list == Holiday::Valentine;
+  }
   const char *getName() const override { return "Heartbeat"; }
 
 private:

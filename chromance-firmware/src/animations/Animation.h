@@ -24,6 +24,9 @@ public:
   bool isEnabled() const { return enabled; }
   virtual const char *getName() const = 0;
   virtual Holiday holiday() const { return Holiday::None; }
+  // None denotes the year-round playlist. Shared effects can also
+  // participate in more than one holiday without a second instance.
+  virtual bool inPlaylist(Holiday list) const { return holiday() == list; }
   virtual bool hasConfig() const { return false; }
   virtual void getConfig(JsonObject &doc) {
       doc["enabled"] = enabled;

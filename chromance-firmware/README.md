@@ -247,11 +247,13 @@ With Auto Switching on, holiday effects take nine of every ten slots during the 
 
 | Holiday | Effects |
 | --- | --- |
-| Valentine’s Day · Feb 14 | Rose Pulse, Love Letters, Twin Hearts, Rose Petals, Silk Ribbons |
-| Independence Day · Jul 4 | Liberty Waves, Patriot Pinwheel, Rocket Trails, Star Spangles, Parade March |
+| Valentine’s Day · Feb 14 | Heartbeat, Rose Pulse, Love Letters, Twin Hearts, Rose Petals, Silk Ribbons |
+| Independence Day · Jul 4 | Fireworks, Liberty Waves, Patriot Pinwheel, Rocket Trails, Star Spangles, Parade March |
 | Halloween · Oct 31 | Ghost Lights, Spider Web, Witch Brew, Bat Wings, Haunted Vortex |
-| Christmas · Dec 25 | Candy Cane, Snowfall, Tree Lights, Hearth Glow, Christmas Star |
-| New Year’s Day · Jan 1 | Midnight Sparks, Confetti Rain, Champagne Fizz, Clock Hands, Disco Ball |
+| Christmas · Dec 25 | Inferno, Candy Cane, Snowfall, Tree Lights, Christmas Star |
+| New Year’s Day · Jan 1 | Fireworks, Midnight Sparks, Confetti Rain, Champagne Fizz, Clock Hands, Disco Ball |
+
+Inferno, Fireworks and Heartbeat also play year-round. Each has one entry in the UI. Disabling it affects every playlist. During a lead-in, a shared effect matching the holiday counts only toward holiday slots. Hearth Glow’s old ID 48 is reserved so later presets keep their IDs.
 
 For example, a 14-day lead reserves 90% of slots for Christmas effects December 11–17. Christmas takes priority December 18–25. New Year’s effects take over December 26 through January 1. Dates follow the controller’s local clock.
 
@@ -261,17 +263,17 @@ Send `{"eventMode":true,"eventLeadDays":10}` to `POST /api/config/global` for a 
 
 #### Checking holiday playback and power
 
-The [CLI measurements](docs/holiday-validation.csv) cover one 30-second slot per effect at default settings. The emulator also ran each effect for six seconds at normal terminal speed. Each produced 91 distinct terminal frames. The following snapshots show the simulated strip output at 0, 0.86, 1.95, 3.37, 5.97 and 10.43 seconds. Display channels are multiplied by four for visibility. Dim gray dots mark unlit LEDs.
+The [CLI measurements](docs/holiday-validation.csv) cover one 30-second slot per effect at default settings. The following snapshots show the simulated strip output at 0, 0.86, 1.95, 3.37, 5.97 and 10.43 seconds. Heartbeat uses 0, 0.10, 0.26, 0.46, 0.59 and 0.83 seconds to show the double pulse. Display channels are multiplied by four for visibility. Dim gray dots mark unlit LEDs.
 
 - [Valentine’s Day](docs/holiday-0.png) pairs pink and red pulses with mirrored hearts, petals and ribbons.
 - [July Fourth](docs/holiday-1.png) uses red, white and blue stripes, rising rockets and spinning spokes.
 - [Halloween](docs/holiday-2.png) uses orange and violet wisps, mirrored wings and spirals.
-- [Christmas](docs/holiday-3.png) contrasts green and red ribbons with cold snow, tree lights and a low amber hearth.
+- [Christmas](docs/holiday-3.png) contrasts green and red ribbons with cold snow, tree lights and Inferno’s rising flames.
 - [New Year’s Day](docs/holiday-4.png) combines gold and silver rings, falling confetti, rising bubbles and two moving clock hands.
 
 To repeat the power check, run `make emulator` and then `./emulator -a 46 -d 30000 --capture /tmp/snowfall.csv`. Use `./emulator --list` to find other IDs. Capture advances the simulation by 33 ms per frame without sleeping. Each row contains elapsed milliseconds, peak modeled milliamps across the four strip updates, and the latched RGB hex values in segment order. The column labels give LED coordinates. The command exits unsuccessfully on a budget violation.
 
-The 5 V model includes 350 mA for the controller, 560 mA for idle pixels and up to 590 mA for RGB. All 91,000 simulated strip updates stayed within 1,500 mA. Bat Wings peaked at 1,492.35 mA (7.462 W). Actual supply draw requires a meter.
+The 5 V model includes 350 mA for the controller, 560 mA for idle pixels and up to 590 mA for RGB. All 98,280 simulated strip updates stayed within 1,500 mA. Fireworks peaked at 1,499.96 mA (7.4998 W) in this run. Randomized effects vary between runs. Actual supply draw requires a meter.
 
 ## Advanced Configuration
 

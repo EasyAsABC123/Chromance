@@ -12,6 +12,19 @@
 #include <esp_arduino_version.h>
 #endif
 
+static void addPlaylistLabels(JsonObject item, const Animation &animation)
+{
+    String labels;
+    for (Holiday event : {Holiday::Valentine, Holiday::Independence, Holiday::Halloween,
+                          Holiday::Christmas, Holiday::NewYear})
+    {
+        if (!animation.inPlaylist(event)) continue;
+        if (labels.length()) labels += " / ";
+        labels += holidayName(event);
+    }
+    if (labels.length()) item["holiday"] = labels;
+}
+
 ChromanceWebServer::ChromanceWebServer(AnimationController &animationController, Configuration &configuration)
     : server(80), ws("/ws"), animationController(animationController), configuration(configuration)
 {
@@ -76,7 +89,7 @@ void ChromanceWebServer::setupRoutes()
             {
                 RuntimeLock guard;
                 const int id = doc["id"].as<int>();
-                validId = id >= 0 && id < animationController.getAnimationCount();
+                validId = animationController.getAnimation(id) != nullptr;
                 if (validId) {
                     animationController.setAutoSwitching(false);
                     animationController.changeAnimation(id);
@@ -130,7 +143,7 @@ void ChromanceWebServer::setupRoutes()
                     JsonObject item = anims.add<JsonObject>();
                     item["id"] = i;
                     item["name"] = anim->getName();
-                    if (anim->holiday() != Holiday::None) item["holiday"] = holidayName(anim->holiday());
+                    addPlaylistLabels(item, *anim);
                     item["enabled"] = anim->isEnabled();
                 }
             }
@@ -410,7 +423,7 @@ String ChromanceWebServer::getStatusJson()
         const char *name;
         bool enabled;
         bool hasConfig;
-        Holiday holiday;
+        const Animation *animation; // Playlist membership is immutable.
     };
     // Registry membership is immutable after init(), before the web server
     // starts. Reserve outside the render lock so the snapshot cannot allocate.
@@ -437,7 +450,7 @@ String ChromanceWebServer::getStatusJson()
         {
             Animation *anim = animationController.getAnimation(i);
             if (anim)
-                animations.push_back({i, anim->getName(), anim->isEnabled(), anim->hasConfig(), anim->holiday()});
+                animations.push_back({i, anim->getName(), anim->isEnabled(), anim->hasConfig(), anim});
         }
     }
 
@@ -446,7 +459,7 @@ String ChromanceWebServer::getStatusJson()
     JsonDocument doc;
     doc["type"] = "status";
     doc["uptimeMs"] = millis();
-    doc["firmwareRevision"] = "holiday-4";
+    doc["firmwareRevision"] = "holiday-5";
 #ifdef ESP32
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["resetReason"] = static_cast<int>(esp_reset_reason());
@@ -469,7 +482,7 @@ String ChromanceWebServer::getStatusJson()
         JsonObject animObj = anims.add<JsonObject>();
         animObj["id"] = anim.id;
         animObj["name"] = anim.name;
-        if (anim.holiday != Holiday::None) animObj["holiday"] = holidayName(anim.holiday);
+        addPlaylistLabels(animObj, *anim.animation);
         animObj["enabled"] = anim.enabled;
         animObj["hasConfig"] = anim.hasConfig;
     }

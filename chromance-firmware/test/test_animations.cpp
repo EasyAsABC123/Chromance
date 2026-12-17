@@ -47,7 +47,7 @@ void reset_mocks()
 int animationId(AnimationController& controller, const char* name)
 {
   for (int i = 0; i < controller.getAnimationCount(); ++i)
-    if (std::string(controller.getAnimation(i)->getName()) == name) return i;
+    if (controller.getAnimation(i) && std::string(controller.getAnimation(i)->getName()) == name) return i;
   TEST_ASSERT(false);
   return 255;
 }

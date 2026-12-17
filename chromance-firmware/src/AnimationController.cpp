@@ -30,7 +30,7 @@ void AnimationController::recalculateAutoPulseTypes()
   numberOfAutoPulseTypes = 0;
   for (auto anim : animations)
   {
-    if (anim != nullptr && anim->isEnabled() && anim->holiday() == Holiday::None)
+    if (anim != nullptr && anim->isEnabled() && anim->inPlaylist(Holiday::None))
     {
       numberOfAutoPulseTypes++;
     }
@@ -45,6 +45,9 @@ void AnimationController::init()
     auto entries = AnimationRegistry::getInstance().getSortedEntries();
     for (const auto &entry : entries)
     {
+        // Leave retired IDs empty so later presets retain their indexes.
+        const size_t id = AnimationRegistry::stableId(entry.name);
+        if (animations.size() < id) animations.resize(id, nullptr);
         animations.push_back(entry.factory(*this));
     }
   }
@@ -89,7 +92,12 @@ void AnimationController::update()
 
     if (currentAutoPulseType < animations.size() && animations[currentAutoPulseType])
     {
-      if (!animations[currentAutoPulseType]->canBePreempted() && !animations[currentAutoPulseType]->isFinished())
+      // A new rocket or fuel cycle must not extend a shared holiday slot.
+      Animation *active = animations[currentAutoPulseType];
+      const Holiday event = holidayForDate(localMonth, localDay, configuration.getEventLeadDays());
+      const bool slotOver = autoSwitching && event != Holiday::None && active->inPlaylist(event) &&
+                            millis() - lastAutoPulseChange >= Constants::RIPPLE_TIMEOUT;
+      if (!slotOver && !active->canBePreempted() && !active->isFinished())
       {
         readyToSwitch = false;
       }
@@ -168,15 +176,23 @@ byte AnimationController::getNextAnimation()
   const byte current = currentAutoPulseType;
   Animation *active = getAnimation(current);
   const bool enabled = active && active->isEnabled();
-  const bool regular = enabled && active->holiday() == Holiday::None;
-  const bool seasonal = enabled && event != Holiday::None && active->holiday() == event;
+  const bool regular = enabled && active->inPlaylist(Holiday::None);
+  const bool seasonal = enabled && event != Holiday::None && active->inPlaylist(event);
   if ((seasonal || (regular && !exclusive)) &&
       millis() - lastAutoPulseChange < Constants::RIPPLE_TIMEOUT) return current;
+
+  // During a lead-in, matching shared effects belong to the holiday
+  // group only. The regular slot must not advance the holiday cursor.
+  int regularCount = numberOfAutoPulseTypes;
+  if (mixedEvent != Holiday::None)
+    for (const auto *anim : animations)
+      if (anim && anim->isEnabled() && anim->inPlaylist(Holiday::None) && anim->inPlaylist(event))
+        --regularCount;
 
   // Reserve one random regular slot per ten, always opening with the
   // holiday. Count full slots even when only one effect is enabled.
   bool playHoliday = event != Holiday::None;
-  if (mixedEvent != Holiday::None && numberOfAutoPulseTypes)
+  if (mixedEvent != Holiday::None && regularCount)
   {
     constexpr byte blockSize = 10;
     if (mixedSlot == 0) regularSlot = random(1, blockSize);
@@ -188,12 +204,12 @@ byte AnimationController::getNextAnimation()
   if (playHoliday)
   {
     const byte previous = seasonal ? current : lastHolidayEffect;
-    const size_t start = previous < animations.size() && animations[previous]->holiday() == event
+    const size_t start = previous < animations.size() && animations[previous]->inPlaylist(event)
         ? previous + 1 : 0;
     for (size_t offset = 0; offset < animations.size(); ++offset)
     {
       const byte i = (start + offset) % animations.size();
-      if (animations[i]->holiday() == event && animations[i]->isEnabled())
+      if (animations[i] && animations[i]->inPlaylist(event) && animations[i]->isEnabled())
       {
         lastHolidayEffect = i;
         return i;
@@ -202,12 +218,13 @@ byte AnimationController::getNextAnimation()
     if (exclusive) return 255;
   }
 
-  const int choices = numberOfAutoPulseTypes - (regular ? 1 : 0);
+  const int choices = regularCount - (regular && !seasonal ? 1 : 0);
   if (choices <= 0) return regular ? current : 255;
   int selected = random(choices);
   for (byte i = 0; i < animations.size(); ++i)
   {
-    if (i == current || !animations[i]->isEnabled() || animations[i]->holiday() != Holiday::None)
+    if (i == current || !animations[i] || !animations[i]->isEnabled() || !animations[i]->inPlaylist(Holiday::None) ||
+        (mixedEvent != Holiday::None && animations[i]->inPlaylist(event)))
       continue;
     if (selected-- == 0) return i;
   }
@@ -240,7 +257,7 @@ void AnimationController::startAnimation(byte animation)
 void AnimationController::changeAnimation(byte animation)
 {
   RuntimeLock guard;
-  if (animation >= animations.size()) return;
+  if (!getAnimation(animation)) return;
   if (!autoSwitching) restartAutoResumeTimer();
   rollNewBaseColor();
   startAnimation(animation);

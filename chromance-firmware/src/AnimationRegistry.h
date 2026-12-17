@@ -37,7 +37,6 @@ public:
         return sorted;
     }
 
-private:
     // Configuration files and API clients store numeric IDs. Keep the original
     // 24 IDs and append new effects; alphabetical insertion corrupts presets.
     static int stableId(const std::string& name) {
@@ -53,13 +52,14 @@ private:
             "LoveLettersAnimation", "TwinHeartsAnimation", "RosePetalsAnimation", "SilkRibbonsAnimation",
             "PatriotPinwheelAnimation", "RocketTrailsAnimation", "StarSpanglesAnimation", "ParadeMarchAnimation",
             "SpiderWebAnimation", "WitchBrewAnimation", "BatWingsAnimation", "HauntedVortexAnimation",
-            "SnowfallAnimation", "TreeLightsAnimation", "HearthGlowAnimation", "ChristmasStarAnimation",
+            "SnowfallAnimation", "TreeLightsAnimation", "" /* retired Hearth Glow, ID 48 */, "ChristmasStarAnimation",
             "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation"
         };
         const int count = sizeof(names) / sizeof(names[0]);
         for (int i = 0; i < count; ++i) if (name == names[i]) return i;
         return count;
     }
+private:
     std::vector<RegistryEntry> entries;
 };
 

@@ -46,15 +46,15 @@ void test_holidays()
     controller.setLocalDate(12, 17);
     TEST_ASSERT(tick() == f.id("Aurora"));
     ArduinoMock::advanceMillis(Constants::RIPPLE_TIMEOUT);
-    TEST_ASSERT(tick() == f.id("Candy Cane"));
+    TEST_ASSERT(tick() == f.id("Inferno"));
     controller.setAutoSwitching(false);
     controller.changeAnimation(f.id("Ghost Lights"));
     TEST_ASSERT(tick() == f.id("Ghost Lights"));
     controller.setLocalDate(12, 18);
     controller.setAutoSwitching(true);
-    TEST_ASSERT(controller.getAnimation(tick())->holiday() == Holiday::Christmas);
+    TEST_ASSERT(controller.getAnimation(tick())->inPlaylist(Holiday::Christmas));
     controller.setLocalDate(12, 26);
-    TEST_ASSERT(tick() == f.id("Midnight Sparks"));
+    TEST_ASSERT(tick() == f.id("Fireworks"));
     controller.setLocalDate(1, 2);
     TEST_ASSERT(controller.getAnimation(tick())->holiday() == Holiday::None);
     f.enableOnly(f.id("Aurora"));
@@ -79,7 +79,7 @@ void test_holidays()
     restored.deserialize(settings);
     TEST_ASSERT(restored.getEventLeadDays() == 11);
 
-    TEST_CASE("Every holiday plays five distinct effects before repeating");
+    TEST_CASE("Every holiday plays its full playlist before repeating");
     struct Date { int month, day; Holiday event; };
     const Date dates[] = {
         {2, 7, Holiday::Valentine}, {6, 27, Holiday::Independence},
@@ -93,14 +93,17 @@ void test_holidays()
         player.setLocalDate(date.month, date.day);
         player.startAnimation(rotation.id("Aurora"));
         std::vector<byte> seen;
-        for (int slot = 0; slot < 6; ++slot)
+        const int count = date.event == Holiday::Christmas || date.event == Holiday::Halloween ? 5 : 6;
+        TEST_ASSERT(!player.getAnimation(48));
+        TEST_ASSERT(rotation.id("Christmas Star") == 49);
+        for (int slot = 0; slot <= count; ++slot)
         {
             ArduinoMock::advanceMillis(slot ? Constants::RIPPLE_TIMEOUT : 2100);
             player.update();
             const byte id = player.getCurrentAnimation();
             Animation *effect = player.getAnimation(id);
-            TEST_ASSERT(effect && effect->holiday() == date.event);
-            if (slot == 5) { TEST_ASSERT(id == seen.front()); }
+            TEST_ASSERT(effect && effect->inPlaylist(date.event));
+            if (slot == count) { TEST_ASSERT(id == seen.front()); }
             else TEST_ASSERT(std::find(seen.begin(), seen.end(), id) == seen.end());
             seen.push_back(id);
             ArduinoMock::advanceMillis(2100);
@@ -109,17 +112,28 @@ void test_holidays()
         }
     }
 
+    TEST_CASE("Shared effects remain in regular rotation and use the same enabled flag");
+    for (const char *name : {"Inferno", "Heartbeat", "Fireworks"})
+    {
+        AutoResumeTest::Fixture shared;
+        const int id = shared.id(name);
+        shared.enableOnly(id);
+        ArduinoMock::advanceMillis(2100);
+        shared.controller.update();
+        TEST_ASSERT(shared.controller.getCurrentAnimation() == id);
+    }
+
     TEST_CASE("Mixed lead gives nine full slots per ten to the holiday");
     AutoResumeTest::Fixture mixed;
     mixed.config.deserialize(settings);
     auto &player = mixed.controller;
-    player.setLocalDate(10, 20);
+    player.setLocalDate(2, 3);
     // A single holiday effect must retain its full slot on repeated draws.
     mixed.enableOnly(mixed.id("Aurora"));
     JsonDocument enabledDoc;
     JsonObject enabled = enabledDoc.to<JsonObject>();
     enabled["enabled"] = true;
-    player.getAnimation(mixed.id("Ghost Lights"))->setConfig(enabled);
+    player.getAnimation(mixed.id("Heartbeat"))->setConfig(enabled);
     player.recalculateAutoPulseTypes();
     for (int block = 0; block < 10; ++block)
     {
@@ -134,17 +148,18 @@ void test_holidays()
                 if (step > 0) { TEST_ASSERT(player.getCurrentAnimation() == before); }
             }
             const byte id = player.getCurrentAnimation();
-            TEST_ASSERT(id == mixed.id("Ghost Lights") || id == mixed.id("Aurora"));
-            if (id == mixed.id("Ghost Lights")) ++themed;
+            TEST_ASSERT(id == mixed.id("Heartbeat") || id == mixed.id("Aurora"));
+            if (id == mixed.id("Heartbeat")) ++themed;
             if (slot == 0) { TEST_ASSERT(themed == 1); }
         }
         TEST_ASSERT(themed == 9);
     }
     player.startAnimation(mixed.id("Aurora"));
-    player.setLocalDate(10, 31);
+    player.setLocalDate(2, 14);
     ArduinoMock::advanceMillis(2100);
     player.update();
-    TEST_ASSERT(player.getAnimation(player.getCurrentAnimation())->holiday() == Holiday::Halloween);
+    TEST_ASSERT(player.getCurrentAnimation() == mixed.id("Heartbeat"));
+    mixed.enableOnly(mixed.id("Aurora"));
     settings["eventMode"] = false;
     mixed.config.deserialize(settings);
     ArduinoMock::advanceMillis(2100);

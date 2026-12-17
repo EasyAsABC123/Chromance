@@ -47,7 +47,7 @@ struct Fixture
         controller.setAutoSwitching(false);
         for (int i = 0; i < controller.getAnimationCount(); ++i)
         {
-            if (std::strcmp(controller.getAnimation(i)->getName(), name) == 0)
+            if (controller.getAnimation(i) && std::strcmp(controller.getAnimation(i)->getName(), name) == 0)
             {
                 index = i;
                 animation = controller.getAnimation(i);
@@ -110,14 +110,17 @@ void checkStableIds()
         "LoveLettersAnimation", "TwinHeartsAnimation", "RosePetalsAnimation", "SilkRibbonsAnimation",
         "PatriotPinwheelAnimation", "RocketTrailsAnimation", "StarSpanglesAnimation", "ParadeMarchAnimation",
         "SpiderWebAnimation", "WitchBrewAnimation", "BatWingsAnimation", "HauntedVortexAnimation",
-        "SnowfallAnimation", "TreeLightsAnimation", "HearthGlowAnimation", "ChristmasStarAnimation",
+        "SnowfallAnimation", "TreeLightsAnimation", nullptr, "ChristmasStarAnimation",
         "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation"
     };
     const auto entries = AnimationRegistry::getInstance().getSortedEntries();
     const size_t count = sizeof(expected) / sizeof(expected[0]);
-    TEST_ASSERT(entries.size() == count);
-    for (size_t id = 0; id < std::min(entries.size(), count); ++id)
-        TEST_ASSERT(entries[id].name == expected[id]);
+    TEST_ASSERT(entries.size() == count - 1);
+    for (const auto &entry : entries)
+    {
+        const size_t id = AnimationRegistry::stableId(entry.name);
+        TEST_ASSERT(id < count && expected[id] && entry.name == expected[id]);
+    }
 }
 
 void checkSchedulerAndRollover(const char *name)
@@ -298,7 +301,7 @@ void test_smooth_animations()
         "Love Letters", "Twin Hearts", "Rose Petals", "Silk Ribbons",
         "Patriot Pinwheel", "Rocket Trails", "Star Spangles", "Parade March",
         "Spider Web", "Witch Brew", "Bat Wings", "Haunted Vortex",
-        "Snowfall", "Tree Lights", "Hearth Glow", "Christmas Star",
+        "Snowfall", "Tree Lights", "Christmas Star",
         "Confetti Rain", "Champagne Fizz", "Clock Hands", "Disco Ball"})
     {
         FlowTest::checkEffect(name);

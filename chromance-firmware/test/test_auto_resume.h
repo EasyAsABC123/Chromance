@@ -46,7 +46,7 @@ struct Fixture
     int id(const char *name)
     {
         for (int i = 0; i < controller.getAnimationCount(); ++i)
-            if (std::strcmp(controller.getAnimation(i)->getName(), name) == 0) return i;
+            if (controller.getAnimation(i) && std::strcmp(controller.getAnimation(i)->getName(), name) == 0) return i;
         TEST_ASSERT(false);
         return 255;
     }
@@ -58,7 +58,7 @@ struct Fixture
             JsonDocument doc;
             JsonObject obj = doc.to<JsonObject>();
             obj["enabled"] = i == id;
-            controller.getAnimation(i)->setConfig(obj);
+            if (controller.getAnimation(i)) controller.getAnimation(i)->setConfig(obj);
         }
         controller.recalculateAutoPulseTypes();
     }

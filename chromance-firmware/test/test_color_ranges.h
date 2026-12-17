@@ -25,7 +25,7 @@ Animation *find(AnimationController &controller, const char *name)
     for (int index = 0; index < controller.getAnimationCount(); ++index)
     {
         Animation *animation = controller.getAnimation(index);
-        if (std::strcmp(animation->getName(), name) == 0)
+        if (animation && std::strcmp(animation->getName(), name) == 0)
         {
             controller.startAnimation(index);
             return animation;

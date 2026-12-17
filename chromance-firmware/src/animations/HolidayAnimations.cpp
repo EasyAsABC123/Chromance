@@ -362,22 +362,6 @@ public:
 };
 REGISTER_ANIMATION(TreeLightsAnimation)
 
-class HearthGlowAnimation : public SeasonalPattern
-{
-public:
-    explicit HearthGlowAnimation(AnimationController &controller)
-        : SeasonalPattern(controller, Flow::HOLLY, Holiday::Christmas, "Hearth Glow") {}
-
-    Flow::Color sample(float x, float y, float t) const override
-    {
-        x *= scale;
-        y *= scale;
-        const float light = Flow::smoothstep(1.6f * y + 0.18f + 0.28f * std::sin(x * 9 + t * 2)) * shimmer(x, y, t);
-        return Flow::multiply(colorAt(0.18f + 0.11f * std::sin(6 * y + 1.7f * t + x * 3)), light);
-    }
-};
-REGISTER_ANIMATION(HearthGlowAnimation)
-
 class ChristmasStarAnimation : public SeasonalPattern
 {
 public:

@@ -391,7 +391,7 @@ int main(int argc, char *argv[])
   for (int i = 0; i < animationController.getAnimationCount(); i++)
   {
       Animation* anim = animationController.getAnimation(i);
-      std::cout << i << ": " << anim->getName() << std::endl;
+      if (anim) std::cout << i << ": " << anim->getName() << std::endl;
   }
   std::cout << "----------------------\n" << std::endl;
   if (listOnly) return 0;
