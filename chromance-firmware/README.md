@@ -243,7 +243,7 @@ The firmware comes with a variety of built-in animations:
 
 Turn on **Event Mode** beside **Auto Switching** on the main page. The switch saves immediately and starts off by default. Choose a lead of 7–14 days in **Global Settings**. Turning the mode off preserves the selected lead (default 14 days).
 
-With Auto Switching on, holiday and regular effects alternate during the early lead. Starting seven days before the event, only that holiday’s enabled effects rotate through the end of the holiday. Each plays for 30 seconds before the next, in the order below. A seven-day lead skips the mixed rotation.
+With Auto Switching on, holiday effects take nine of every ten slots during the early lead when both groups are enabled. Each block opens with a holiday effect and places a random regular effect in one of the remaining nine slots. Starting seven days before the event, only that holiday’s enabled effects rotate through the end of the holiday. Each plays for 30 seconds before the next, in the order below. A seven-day lead skips the mixed rotation.
 
 | Holiday | Effects |
 | --- | --- |
@@ -253,7 +253,7 @@ With Auto Switching on, holiday and regular effects alternate during the early l
 | Christmas · Dec 25 | Candy Cane, Snowfall, Tree Lights, Hearth Glow, Christmas Star |
 | New Year’s Day · Jan 1 | Midnight Sparks, Confetti Rain, Champagne Fizz, Clock Hands, Disco Ball |
 
-For example, a 14-day lead mixes Christmas effects into normal rotation December 11–17. Christmas takes priority December 18–25. New Year’s effects take over December 26 through January 1. Dates follow the controller’s local clock.
+For example, a 14-day lead reserves 90% of slots for Christmas effects December 11–17. Christmas takes priority December 18–25. New Year’s effects take over December 26 through January 1. Dates follow the controller’s local clock.
 
 Use **Play** to preview any effect year-round. Manual playback keeps its usual auto-resume timer. If every matching effect is disabled during the exclusive week, the wall goes dark until one is enabled or the window ends. Outside event windows or without a valid clock, Auto Switching uses regular effects.
 

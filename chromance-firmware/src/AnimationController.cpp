@@ -159,6 +159,12 @@ byte AnimationController::getNextAnimation()
 {
   const Holiday event = holidayForDate(localMonth, localDay, configuration.getEventLeadDays());
   const bool exclusive = event != Holiday::None && holidayForDate(localMonth, localDay, 7) == event;
+  const Holiday lead = exclusive ? Holiday::None : event;
+  if (lead != mixedEvent)
+  {
+    mixedEvent = lead;
+    mixedSlot = 0;
+  }
   const byte current = currentAutoPulseType;
   Animation *active = getAnimation(current);
   const bool enabled = active && active->isEnabled();
@@ -167,9 +173,19 @@ byte AnimationController::getNextAnimation()
   if ((seasonal || (regular && !exclusive)) &&
       millis() - lastAutoPulseChange < Constants::RIPPLE_TIMEOUT) return current;
 
-  // Alternate during the lead-in. Cycle in registry order so each enabled
-  // holiday effect gets a full slot before any repeat.
-  if (event != Holiday::None && (exclusive || !seasonal || !numberOfAutoPulseTypes))
+  // Reserve one random regular slot per ten, always opening with the
+  // holiday. Count full slots even when only one effect is enabled.
+  bool playHoliday = event != Holiday::None;
+  if (mixedEvent != Holiday::None && numberOfAutoPulseTypes)
+  {
+    constexpr byte blockSize = 10;
+    if (mixedSlot == 0) regularSlot = random(1, blockSize);
+    playHoliday = mixedSlot != regularSlot;
+    mixedSlot = (mixedSlot + 1) % blockSize;
+    lastAutoPulseChange = millis();
+  }
+
+  if (playHoliday)
   {
     const byte previous = seasonal ? current : lastHolidayEffect;
     const size_t start = previous < animations.size() && animations[previous]->holiday() == event

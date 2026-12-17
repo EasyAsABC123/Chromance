@@ -77,7 +77,7 @@ const char index_html[] PROGMEM = R"html(
                     <option value="13">13 days before</option>
                     <option value="14">14 days before</option>
                 </select>
-                <p>With Event Mode and Auto Switching on, holiday effects alternate with regular effects until seven days before the holiday. Then only that holiday’s effects play through the day itself. Christmas takes priority through Dec 25.</p>
+                <p>With Event Mode and Auto Switching on, holiday effects play in 9 of every 10 slots until seven days before the holiday. Then only that holiday’s effects play through the day itself. Christmas takes priority through Dec 25.</p>
             </div>
             <div class="config-field">
                 <label for="global_autoResumeMinutes">Resume Auto Switching After (minutes)</label>

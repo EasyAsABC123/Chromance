@@ -58,6 +58,9 @@ private:
   unsigned int baseColor = 0;
   unsigned long lastRandomPulse = 0;
   byte lastHolidayEffect = 255;
+  Holiday mixedEvent = Holiday::None;
+  byte mixedSlot = 0;
+  byte regularSlot = 0;
   int localMonth = 0, localDay = 0;
   bool autoSwitching = true;
   bool autoResumePending = false;

@@ -109,19 +109,38 @@ void test_holidays()
         }
     }
 
-    TEST_CASE("Mixed lead alternates and switching off restores ordinary playback");
+    TEST_CASE("Mixed lead gives nine full slots per ten to the holiday");
     AutoResumeTest::Fixture mixed;
     mixed.config.deserialize(settings);
     auto &player = mixed.controller;
     player.setLocalDate(10, 20);
-    for (int slot = 0; slot < 4; ++slot)
+    // A single holiday effect must retain its full slot on repeated draws.
+    mixed.enableOnly(mixed.id("Aurora"));
+    JsonDocument enabledDoc;
+    JsonObject enabled = enabledDoc.to<JsonObject>();
+    enabled["enabled"] = true;
+    player.getAnimation(mixed.id("Ghost Lights"))->setConfig(enabled);
+    player.recalculateAutoPulseTypes();
+    for (int block = 0; block < 10; ++block)
     {
-        ArduinoMock::advanceMillis(Constants::RIPPLE_TIMEOUT);
-        player.update();
-        Animation *effect = player.getAnimation(player.getCurrentAnimation());
-        TEST_ASSERT(effect && effect->holiday() == (slot % 2 ? Holiday::None : Holiday::Halloween));
-        if (slot % 2) player.startAnimation(mixed.id("Aurora"));
+        int themed = 0;
+        for (int slot = 0; slot < 10; ++slot)
+        {
+            for (int step = 0; step < Constants::RIPPLE_TIMEOUT / 2000; ++step)
+            {
+                ArduinoMock::advanceMillis(2000);
+                const byte before = player.getCurrentAnimation();
+                player.update();
+                if (step > 0) { TEST_ASSERT(player.getCurrentAnimation() == before); }
+            }
+            const byte id = player.getCurrentAnimation();
+            TEST_ASSERT(id == mixed.id("Ghost Lights") || id == mixed.id("Aurora"));
+            if (id == mixed.id("Ghost Lights")) ++themed;
+            if (slot == 0) { TEST_ASSERT(themed == 1); }
+        }
+        TEST_ASSERT(themed == 9);
     }
+    player.startAnimation(mixed.id("Aurora"));
     player.setLocalDate(10, 31);
     ArduinoMock::advanceMillis(2100);
     player.update();
