@@ -44,6 +44,8 @@ void test_holidays()
     TEST_ASSERT(controller.getAnimation(tick())->holiday() == Holiday::None);
     controller.startAnimation(f.id("Aurora"));
     controller.setLocalDate(12, 17);
+    TEST_ASSERT(controller.activeHoliday() == Holiday::Christmas);
+    TEST_ASSERT(!controller.holidayExclusive());
     TEST_ASSERT(tick() == f.id("Aurora"));
     ArduinoMock::advanceMillis(Constants::RIPPLE_TIMEOUT);
     TEST_ASSERT(tick() == f.id("Inferno"));
@@ -51,6 +53,8 @@ void test_holidays()
     controller.changeAnimation(f.id("Ghost Lights"));
     TEST_ASSERT(tick() == f.id("Ghost Lights"));
     controller.setLocalDate(12, 18);
+    TEST_ASSERT(controller.activeHoliday() == Holiday::Christmas);
+    TEST_ASSERT(controller.holidayExclusive());
     controller.setAutoSwitching(true);
     TEST_ASSERT(controller.getAnimation(tick())->inPlaylist(Holiday::Christmas));
     controller.setLocalDate(12, 26);
@@ -66,6 +70,8 @@ void test_holidays()
     settings["eventLeadDays"] = 0;
     f.config.deserialize(settings);
     TEST_ASSERT(tick() == 255);
+    TEST_ASSERT(controller.activeHoliday() == Holiday::None);
+    TEST_ASSERT(!controller.holidayExclusive());
 
     TEST_CASE("Toggle retains the chosen lead across restart");
     settings["eventLeadDays"] = 11;

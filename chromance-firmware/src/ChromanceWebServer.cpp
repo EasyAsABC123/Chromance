@@ -14,6 +14,7 @@
 
 static void addPlaylistLabels(JsonObject item, const Animation &animation)
 {
+    item["yearRound"] = animation.inPlaylist(Holiday::None);
     String labels;
     for (Holiday event : {Holiday::Valentine, Holiday::Independence, Holiday::Halloween,
                           Holiday::Christmas, Holiday::NewYear})
@@ -434,6 +435,8 @@ String ChromanceWebServer::getStatusJson()
     bool autoSwitching;
     bool sleepEnabled;
     bool eventMode;
+    Holiday activeHoliday;
+    bool exclusive;
     bool autoResumePending;
     uint32_t autoResumeRemainingSeconds;
     int autoResumeMinutes;
@@ -443,6 +446,8 @@ String ChromanceWebServer::getStatusJson()
         autoSwitching = animationController.isAutoSwitching();
         sleepEnabled = configuration.isSleepEnabled();
         eventMode = configuration.isEventModeEnabled();
+        activeHoliday = animationController.activeHoliday();
+        exclusive = animationController.holidayExclusive();
         autoResumeMinutes = configuration.getAutoResumeMinutes();
         autoResumePending = animationController.isAutoResumePending();
         autoResumeRemainingSeconds = animationController.getAutoResumeRemainingSeconds();
@@ -459,7 +464,7 @@ String ChromanceWebServer::getStatusJson()
     JsonDocument doc;
     doc["type"] = "status";
     doc["uptimeMs"] = millis();
-    doc["firmwareRevision"] = "holiday-5";
+    doc["firmwareRevision"] = "holiday-6";
 #ifdef ESP32
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["resetReason"] = static_cast<int>(esp_reset_reason());
@@ -472,6 +477,8 @@ String ChromanceWebServer::getStatusJson()
     doc["autoSwitching"] = autoSwitching;
     doc["sleepEnabled"] = sleepEnabled;
     doc["eventMode"] = eventMode;
+    doc["activeHoliday"] = holidayName(activeHoliday);
+    doc["holidayExclusive"] = exclusive;
     doc["autoResumeMinutes"] = autoResumeMinutes;
     doc["autoResumePending"] = autoResumePending;
     doc["autoResumeRemainingSeconds"] = autoResumeRemainingSeconds;

@@ -15,13 +15,13 @@ const char index_html[] PROGMEM = R"html(
   <div class="card">
     <div class="header-container">
         <h1>Chromance</h1>
-        <button class="icon-btn" onclick="openGlobalSettings()">⚙️</button>
+        <button class="icon-btn" aria-label="Global settings" onclick="openGlobalSettings()">⚙️</button>
     </div>
 
     <div class="toggle-container">
       <span>Auto Switching</span>
       <label class="switch">
-        <input type="checkbox" id="autoSwitch" onchange="toggleAutoSwitch()">
+        <input type="checkbox" aria-label="Auto Switching" id="autoSwitch" onchange="toggleAutoSwitch()">
         <span class="slider"></span>
       </label>
     </div>
@@ -35,8 +35,13 @@ const char index_html[] PROGMEM = R"html(
     </div>
 
     <div class="section">
-        <h3>Animations</h3>
-        <div id="animationsList">Loading...</div>
+        <div id="playbackStatus" role="status">Connecting…</div>
+        <label for="playlist">Browse playlist</label>
+        <select id="playlist" disabled aria-describedby="browseHint"></select>
+        <div class="playlist-heading"><h3 id="playlistTitle">Animations</h3><span id="playlistCount"></span></div>
+        <p id="playlistSummary"></p>
+        <div id="animationsList">Loading…</div>
+        <p id="browseHint">Changing this list only changes what you see. You can play any effect manually all year.</p>
     </div>
 
     <!-- Global Settings Modal -->
@@ -143,12 +148,35 @@ input:checked + .slider:before { -webkit-transform: translateX(26px); -ms-transf
 .config-field label { display: block; margin-bottom: 5px; color: #aaa; }
 canvas { background: #000; border-radius: 5px; margin-top: 20px; width: 100%; max-width: 600px; aspect-ratio: 80/26; }
 
-.anim-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: #3a3a3a; margin-bottom: 5px; border-radius: 4px; }
-.anim-name { flex-grow: 1; text-align: left; font-weight: bold; }
-.anim-controls { display: flex; align-items: center; gap: 8px; }
-.btn-small { padding: 6px 12px; font-size: 14px; margin: 0; width: auto; }
-.active-indicator { width: 10px; height: 10px; border-radius: 50%; background-color: #444; display: inline-block; margin-right: 10px; }
-.active-indicator.active { background-color: #00bcd4; box-shadow: 0 0 5px #00bcd4; }
+.section { line-height: 1.4; }
+#playbackStatus { color: #c4e3e7; margin: 2px 0 18px; font-size: 14px; }
+#playbackStatus::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #28cde2; box-shadow: 0 0 9px #28cde275; border-radius: 50%; margin-right: 8px; }
+.section label, .section p, .playlist-heading span { color: #c6cbce; font-size: 14px; }
+.playlist-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.playlist-heading h3 { margin: 0; }
+#playlistSummary { margin: 6px 0 12px; }
+#browseHint { margin-bottom: 0; }
+.anim-row { display: flex; align-items: center; gap: 10px; padding: 10px; background: #3a3d3e; margin-bottom: 5px; border: 1px solid transparent; border-radius: 8px; }
+.anim-row.live { background: #203e41; border-color: #468088; }
+.anim-name { flex: 1; min-width: 0; text-align: left; font-weight: bold; overflow-wrap: anywhere; }
+.anim-name small { display: block; color: #c6cbce; font-weight: normal; }
+.anim-controls { display: flex; align-items: center; gap: 6px; }
+.btn-small { padding: 7px 10px; font-size: 14px; margin: 0; width: auto; color: #05252a; background: #22c6db; }
+.btn-small:hover { background: #69deea; }
+.live .play { color: #7ceaf4; background: transparent; padding-inline: 0; cursor: default; }
+.badge { font-size: 12px; font-weight: bold; border-radius: 5px; color: #89e4f1; background: #184750; padding: 3px 7px; }
+.badge.exclusive { color: #ffda91; background: #51422b; }
+@media (max-width: 540px) {
+  body { padding: 8px; }
+  .card { padding: 12px; }
+  .anim-row { padding: 8px; gap: 6px; font-size: 14px; }
+  .btn-small { padding: 8px; }
+  .badge { display: table; margin-top: 3px; font-size: 11px; }
+  .playlist-heading h3 { font-size: 16px; }
+}
+@media (min-width: 541px) {
+  .anim-name { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+}
 
 .modal { position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }
 .modal-content { background-color: #333; margin: auto; padding: 20px; border: 1px solid #888; width: 90%; max-width: 500px; border-radius: 10px; }
@@ -325,7 +353,6 @@ const char script_js[] PROGMEM = R"js(
 
   function animationsByName(animations) {
       return animations.slice().sort((a, b) =>
-          (a.holiday || '').localeCompare(b.holiday || '') ||
           a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}) || a.id - b.id);
   }
 
@@ -339,49 +366,88 @@ const char script_js[] PROGMEM = R"js(
         eventSwitch.disabled = false;
     }
 
-    if (data.animations) {
-        const list = document.getElementById('animationsList');
-        list.innerHTML = '';
-        animationsByName(data.animations).forEach(anim => {
-            const isActive = data.currentAnimation === anim.id;
-            const row = document.createElement('div');
-            row.className = 'anim-row';
+    if (!data.animations) return;
+    latestStatus = data;
+    const current = data.animations.find(a => a.id === data.currentAnimation);
+    const event = data.activeHoliday;
+    const scheduled = event ? event + (data.holidayExclusive ? ' only' : ' · 9 of 10 slots') : 'Year-round rotation';
+    document.getElementById('playbackStatus').textContent =
+        (data.autoSwitching ? scheduled : 'Manual') + ' · ' + (current?.name || 'Idle');
 
-            const nameDiv = document.createElement('div');
-            nameDiv.className = 'anim-name';
-            nameDiv.innerHTML = `<span class="active-indicator ${isActive ? 'active' : ''}"></span>${anim.name}`;
-            if (anim.holiday) {
-                const caption = document.createElement('small');
-                caption.style.display = 'block';
-                caption.textContent = anim.holiday;
-                nameDiv.appendChild(caption);
-            }
-            row.appendChild(nameDiv);
-
-            const controls = document.createElement('div');
-            controls.className = 'anim-controls';
-
-            // Play Button
-            const playBtn = document.createElement('button');
-            playBtn.className = 'btn-small';
-            playBtn.innerText = 'Play';
-            playBtn.onclick = () => playAnimation(anim.id);
-            if (isActive) playBtn.style.backgroundColor = '#4CAF50';
-            controls.appendChild(playBtn);
-
-            // Config Button
-            if (anim.hasConfig) {
-                const configBtn = document.createElement('button');
-                configBtn.className = 'btn-small';
-                configBtn.innerText = '⚙';
-                configBtn.onclick = () => openAnimConfig(anim.id, anim.name);
-                controls.appendChild(configBtn);
-            }
-
-            row.appendChild(controls);
-            list.appendChild(row);
-        });
+    if (!playlist.options.length) {
+        const holidays = [...new Set(data.animations.flatMap(holidaysFor))].sort();
+        playlist.add(new Option('Year-round', ''));
+        for (const name of holidays) playlist.add(new Option(name, name));
+        playlist.disabled = false;
     }
+    // Follow the schedule until the user explicitly browses another list.
+    if (!browsing) playlist.value = event || '';
+    renderPlaylist();
+  }
+
+  const playlist = document.getElementById('playlist');
+  let latestStatus, browsing = false;
+  playlist.onchange = () => {
+      browsing = true;
+      renderPlaylist();
+  };
+
+  function holidaysFor(anim) {
+      return anim.holiday ? anim.holiday.split(' / ') : [];
+  }
+
+  function renderPlaylist() {
+      const event = playlist.value;
+      const visible = animationsByName(latestStatus.animations.filter(a =>
+          event ? holidaysFor(a).includes(event) : a.yearRound));
+      const shared = visible.filter(a => a.yearRound && a.holiday).length;
+      document.getElementById('playlistTitle').textContent = (event || 'Year-round') + ' playlist';
+      document.getElementById('playlistCount').textContent = visible.length + ' effects';
+      document.getElementById('playlistSummary').textContent = event
+          ? shared + ' year-round · ' + (visible.length - shared) + ' holiday only'
+          : shared + ' also appear in holiday playlists.';
+
+      const list = document.getElementById('animationsList');
+      const rows = visible.map(anim => {
+          const live = anim.id === latestStatus.currentAnimation;
+          const row = document.createElement('div');
+          row.className = 'anim-row' + (live ? ' live' : '');
+          const name = document.createElement('div');
+          name.className = 'anim-name';
+          name.textContent = anim.name;
+          if (anim.holiday) {
+              const badge = document.createElement('span');
+              badge.className = anim.yearRound ? 'badge' : 'badge exclusive';
+              badge.textContent = !event ? 'Also in ' + anim.holiday :
+                  (anim.yearRound ? 'Also year-round' : 'Holiday only');
+              name.append(badge);
+          }
+          if (!anim.enabled) {
+              const disabled = document.createElement('small');
+              disabled.textContent = 'Manual only';
+              name.append(disabled);
+          }
+          const controls = document.createElement('div');
+          controls.className = 'anim-controls';
+          const play = document.createElement('button');
+          play.className = 'btn-small play';
+          play.textContent = live ? 'Playing' : 'Play';
+          play.setAttribute('aria-label', play.textContent + ' ' + anim.name);
+          play.disabled = live;
+          play.onclick = () => playAnimation(anim.id);
+          controls.append(play);
+          if (anim.hasConfig) {
+              const config = document.createElement('button');
+              config.className = 'btn-small';
+              config.textContent = '⚙';
+              config.setAttribute('aria-label', 'Configure ' + anim.name);
+              config.onclick = () => openAnimConfig(anim.id, anim.name);
+              controls.append(config);
+          }
+          row.append(name, controls);
+          return row;
+      });
+      list.replaceChildren(...rows);
   }
 
   async function toggleEventMode(input) {
@@ -455,7 +521,8 @@ const char script_js[] PROGMEM = R"js(
                   
                   const label = document.createElement('label');
                   label.htmlFor = 'global_anim_' + anim.id;
-                  label.innerText = anim.holiday ? anim.holiday + ' · ' + anim.name : anim.name;
+                  label.textContent = anim.name + (anim.holiday ?
+                      (anim.yearRound ? ' · Year-round + ' : ' · Holiday only · ') + anim.holiday : '');
                   label.style.cursor = 'pointer';
                   label.style.marginBottom = '0';
                   

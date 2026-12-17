@@ -239,6 +239,12 @@ The firmware comes with a variety of built-in animations:
 - Rainbow Radiate
 - Shooting Star
 
+### Browsing playlists
+
+**Browse playlist** opens on the scheduled holiday or the year-round rotation. Selecting a different list leaves the schedule and playback alone. The line above the selector shows what’s actually playing, even when you browse another list.
+
+In a holiday playlist, **Also year-round** marks shared effects like Inferno. **Holiday only** means the effect only enters automatic rotation during that event. The year-round view lists each shared effect’s holidays. You can use **Play** on any available effect throughout the year. **Manual only** means the effect is disabled for automatic playback.
+
 ### Event Mode
 
 Turn on **Event Mode** beside **Auto Switching** on the main page. The switch saves immediately and starts off by default. Choose a lead of 7–14 days in **Global Settings**. Turning the mode off preserves the selected lead (default 14 days).

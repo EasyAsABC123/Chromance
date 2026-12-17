@@ -94,7 +94,7 @@ void AnimationController::update()
     {
       // A new rocket or fuel cycle must not extend a shared holiday slot.
       Animation *active = animations[currentAutoPulseType];
-      const Holiday event = holidayForDate(localMonth, localDay, configuration.getEventLeadDays());
+      const Holiday event = activeHoliday();
       const bool slotOver = autoSwitching && event != Holiday::None && active->inPlaylist(event) &&
                             millis() - lastAutoPulseChange >= Constants::RIPPLE_TIMEOUT;
       if (!slotOver && !active->canBePreempted() && !active->isFinished())
@@ -159,14 +159,26 @@ void AnimationController::rollNewBaseColor()
 void AnimationController::setLocalDate(int month, int day)
 {
   RuntimeLock guard;
+  if (month == localMonth && day == localDay) return;
   localMonth = month;
   localDay = day;
+  notifyStateChange();
+}
+
+Holiday AnimationController::activeHoliday() const
+{
+  return holidayForDate(localMonth, localDay, configuration.getEventLeadDays());
+}
+
+bool AnimationController::holidayExclusive() const
+{
+  return configuration.isEventModeEnabled() && holidayForDate(localMonth, localDay, 7) != Holiday::None;
 }
 
 byte AnimationController::getNextAnimation()
 {
-  const Holiday event = holidayForDate(localMonth, localDay, configuration.getEventLeadDays());
-  const bool exclusive = event != Holiday::None && holidayForDate(localMonth, localDay, 7) == event;
+  const Holiday event = activeHoliday();
+  const bool exclusive = holidayExclusive();
   const Holiday lead = exclusive ? Holiday::None : event;
   if (lead != mixedEvent)
   {

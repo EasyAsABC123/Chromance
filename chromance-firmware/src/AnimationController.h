@@ -22,6 +22,8 @@ public:
   ~AnimationController();
   void init();
   void setLocalDate(int month, int day);
+  Holiday activeHoliday() const;
+  bool holidayExclusive() const;
   void update(); // Main loop update (advance animations)
 
   // Helper methods exposed for animations
