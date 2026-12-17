@@ -12,6 +12,7 @@ if [[ "$1" == "-h" || "$1" == "--help" ]]; then
     echo "  -d, --duration <ms>      Run for specified duration (default: infinite)"
     echo "  -a, --animation <id>     Force specific animation (default: auto-cycle)"
     echo "  -m, --multiplier <float> Time speed multiplier (e.g. 2.0 = 2x speed, default: 1.0)"
+    echo "      --capture <csv>      Capture limited strip output with -a and -d at 1x"
     echo "  -h, --help               Show this help"
     echo "  -l, --list               List animations and their stable IDs"
     echo ""

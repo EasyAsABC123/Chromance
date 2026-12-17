@@ -128,3 +128,9 @@ Native physical-strip samples after limiting measured peak red 166 for the first
 The regression check failed against the prior implementation and passes after the change. It verifies post-limit contrast, full black gaps, camera-length peak holds, beat preemption, and millis rollover. The full native suite passes 2,927 assertions, including ASan/UBSan. Heartbeat also ran for six seconds in the CLI emulator (91 sampled frames), and the post-limit capture was inspected.
 
 Firmware revision `heartbeat-contrast-1` was deployed by OTA on official Espressif32 7.1.3 / Arduino 2.0.17. The user confirmed the stronger central double pulse is clearly visible on camera. Heartbeat was selected for preview, with the existing 10-minute automatic-resume window. Image SHA-256: `fda08f79f5eb2c33e9d8d0cccd9710f6b667caca793bc676d602bfa46ccd9782`; build usage 61,220 bytes static RAM and 1,381,849 bytes application flash.
+
+### Holiday playback validation
+
+On December 17, 2026 the ESP32 accepted revision `holiday-3` over OTA with image SHA-256 `ff561ec70ab3ee579f88c7654cdb1bd92313ebf7202d2eba1680c3027e1a953a` (esp-wrover-kit-7_1_3). [CLI captures and power checks](../README.md#checking-holiday-playback-and-power) cover all 25 holiday effects.
+
+The controller reported 54 animations after reboot. Selecting IDs 29–53 in sequence produced 10–12 distinct WebSocket LED payloads per effect during 1.3-second samples after a 350 ms settling interval. Uptime advanced from 22,328 to 70,680 ms with reset reason 3 unchanged. The final status showed automatic playback restored on ID 16, overnight sleep enabled, Event Mode off and the 10-minute auto-resume setting intact. The stream samples the renderer before limiting. Physical appearance and actual power draw were not measured.

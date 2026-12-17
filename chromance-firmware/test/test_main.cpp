@@ -1,4 +1,5 @@
 #include <iostream>
+#include <fstream>
 #include <thread>
 #include <chrono>
 #include <vector>
@@ -234,8 +235,66 @@ void printDisplay(LedController &ledController, AnimationController &animControl
   std::cout << ss.str() << std::flush;
 }
 
+// Capture the physical mock strips, including every intermediate latch while
+// the four strips transition. Simulate 33 ms frames without wall-clock sleeps.
+int captureOutput(LedController &leds, AnimationController &controller,
+                  const std::string &path, unsigned long duration)
+{
+  std::ofstream out(path);
+  if (!out) return 1;
+  out << "ms,peak_mA";
+  for (const auto &segment : Topology::segmentConnections)
+  {
+    const auto &top = Topology::nodePositions[segment[0]];
+    const auto &bottom = Topology::nodePositions[segment[1]];
+    for (int i = 0; i < Constants::LEDS_PER_SEGMENT; ++i)
+    {
+      const float f = float(i) / (Constants::LEDS_PER_SEGMENT - 1);
+      out << "," << bottom.x + f * (top.x - bottom.x)
+          << ":" << bottom.y + f * (top.y - bottom.y);
+    }
+  }
+  out << "\n";
+
+  double peak = 0;
+  for (int strip = 0; strip < Constants::NUMBER_OF_STRIPS; ++strip)
+    leds.getStrip(strip)->onShow = [&]() {
+      unsigned long sum = 0;
+      for (int i = 0; i < Constants::NUMBER_OF_STRIPS; ++i)
+        for (uint32_t c : leds.getStrip(i)->latchedPixels)
+          sum += ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255);
+      const double mA = Constants::CONTROLLER_CURRENT_MA +
+          Constants::NUM_OF_PIXELS * Constants::LED_IDLE_CURRENT_MA + sum * (20.0 / 255);
+      peak = std::max(peak, mA);
+    };
+
+  bool overBudget = false;
+  for (unsigned long t = 0; t < duration; t += 33)
+  {
+    peak = 0;
+    controller.update();
+    overBudget |= peak > Constants::MAX_CURRENT_MA;
+    out << std::dec << t << "," << std::fixed << std::setprecision(4) << peak << std::hex;
+    for (const auto &map : Topology::ledAssignments)
+    {
+      const auto &pixels = leds.getStrip(map[0])->latchedPixels;
+      for (int i = 0; i < Constants::LEDS_PER_SEGMENT; ++i)
+        out << "," << std::setw(6) << std::setfill('0')
+            << pixels.at(map[2] + (map[1] > map[2] ? i : -i));
+    }
+    out << "\n";
+    ArduinoMock::advanceMillis(33);
+  }
+  for (int strip = 0; strip < Constants::NUMBER_OF_STRIPS; ++strip)
+    leds.getStrip(strip)->onShow = nullptr;
+  out.close();
+  if (overBudget) std::cerr << "Modeled current exceeded firmware limit.\n";
+  return overBudget || !out ? 1 : 0;
+}
+
 int main(int argc, char *argv[])
 {
+  std::string capturePath;
   long duration = 0;
   bool durationSet = false;
   bool listOnly = false;
@@ -249,7 +308,11 @@ int main(int argc, char *argv[])
   for (int i = 1; i < argc; ++i)
   {
     std::string arg = argv[i];
-    if (arg == "--validate-sleep")
+    if (arg == "--capture" && i + 1 < argc)
+    {
+      capturePath = argv[++i];
+    }
+    else if (arg == "--validate-sleep")
     {
       validateSleep = true;
     }
@@ -349,6 +412,16 @@ int main(int argc, char *argv[])
   {
     // Fast forward for random mode
     ArduinoMock::advanceMillis(2000);
+  }
+
+  if (!capturePath.empty())
+  {
+    if (duration <= 0 || !animationController.getAnimation(forceAnimation) || timeSpeed != 1.0f)
+    {
+      std::cerr << "Capture requires a valid animation, positive duration and 1x speed.\n";
+      return 1;
+    }
+    return captureOutput(ledController, animationController, capturePath, duration);
   }
 
   // Loop

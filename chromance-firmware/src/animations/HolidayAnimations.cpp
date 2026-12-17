@@ -8,6 +8,13 @@ float band(float phase)
     return Flow::smoothstep(1 - 3 * std::fabs(phase - std::round(phase)));
 }
 
+// Single ribbons need tighter edges than intersecting particle masks.
+// This concentrates the fixed current budget on the moving shape.
+float ribbonMask(float phase, float sharpness = 5.5f)
+{
+    return Flow::smoothstep(1 - sharpness * std::fabs(phase - std::round(phase)));
+}
+
 class RosePulseAnimation : public SmoothAnimation
 {
 public:
@@ -24,7 +31,7 @@ public:
         const float radius = std::sqrt(x * x + y * y);
         const float beat = std::sin(t * 3.2f) + 0.35f * std::sin(t * 6.4f);
         return Flow::multiply(colorAt(radius - t * 0.12f),
-                              Flow::smoothstep(1 - std::fabs(radius - 0.63f - beat * 0.09f) * 3.8f));
+                              Flow::smoothstep(1 - std::fabs(radius - 0.63f - beat * 0.09f) * 6.0f));
     }
 };
 REGISTER_ANIMATION(RosePulseAnimation)
@@ -40,7 +47,7 @@ public:
     Flow::Color sample(float x, float y, float t) const override
     {
         const float stripe = (y + 0.10f * std::sin(x * 4 - t)) * scale * 1.8f - t * 0.18f;
-        return Flow::multiply(colorAt(stripe / 3), band(stripe));
+        return Flow::multiply(colorAt(stripe / 3), ribbonMask(stripe));
     }
 };
 REGISTER_ANIMATION(LibertyWavesAnimation)
@@ -74,7 +81,7 @@ public:
     Flow::Color sample(float x, float y, float t) const override
     {
         const float ribbon = (x + y * 0.7f) * scale * 1.65f - t * 0.26f;
-        return Flow::multiply(colorAt(ribbon / 6), band(ribbon));
+        return Flow::multiply(colorAt(ribbon / 6), ribbonMask(ribbon));
     }
 };
 REGISTER_ANIMATION(CandyCaneAnimation)
@@ -92,7 +99,7 @@ public:
         const float radius = std::sqrt(x * x + y * y);
         const float ring = radius * scale * 1.4f - t * 0.32f;
         const float glint = std::sin(18 * x + 13 * y + 3 * t);
-        return Flow::multiply(colorAt(radius + t * 0.1f), band(ring) * (0.22f + 0.78f * glint * glint));
+        return Flow::multiply(colorAt(radius + t * 0.1f), ribbonMask(ring) * (0.22f + 0.78f * glint * glint));
     }
 };
 REGISTER_ANIMATION(MidnightSparksAnimation)
@@ -130,7 +137,7 @@ public:
     {
         x *= scale;
         y *= scale;
-        const float light = band(1.6f * (y - std::fabs(x) * 0.6f) - t * 0.22f);
+        const float light = ribbonMask(1.6f * (y - std::fabs(x) * 0.6f) - t * 0.22f);
         return Flow::multiply(colorAt(x * 0.45f + t * 0.06f), light);
     }
 };
@@ -146,7 +153,10 @@ public:
     {
         x *= scale;
         y *= scale;
-        const float light = band(1.5f * radius(std::fabs(x) - 0.52f, y) - t * 0.23f);
+        const float dx = std::fabs(x) - 0.46f;
+        const float dy = y + 0.48f * std::sqrt(std::fabs(dx));
+        const float pulse = 0.36f + 0.10f * std::sin(t * 2.4f + x * 1.5f);
+        const float light = Flow::smoothstep(1 - 5 * std::fabs(radius(dx, dy) - pulse));
         return Flow::multiply(colorAt(y * 0.35f - t * 0.08f), light);
     }
 };
@@ -164,7 +174,7 @@ public:
         y *= scale;
         const float r = radius(x, y);
         const float angle = std::atan2(y, x);
-        const float light = band(1.3f * r + 0.26f * std::sin(5 * angle + t) - t * 0.15f);
+        const float light = ribbonMask(1.3f * r + 0.26f * std::sin(5 * angle + t) - t * 0.15f);
         return Flow::multiply(colorAt(r + t * 0.09f), light);
     }
 };
@@ -180,7 +190,7 @@ public:
     {
         x *= scale;
         y *= scale;
-        const float light = band(y * 1.7f + 0.52f * std::sin(4 * x + t));
+        const float light = ribbonMask(y * 1.7f + 0.52f * std::sin(4 * x + t));
         return Flow::multiply(colorAt(x - t * 0.1f), light);
     }
 };
@@ -198,7 +208,7 @@ public:
         y *= scale;
         const float r = radius(x, y);
         const float angle = std::atan2(y, x);
-        const float light = band(6 * angle / Flow::TAU + 0.48f * r - t * 0.21f);
+        const float light = ribbonMask(6 * angle / Flow::TAU + 0.48f * r - t * 0.21f);
         return Flow::multiply(colorAt(2 * angle / Flow::TAU + 0.16f * r - t * 0.07f), light);
     }
 };
@@ -246,7 +256,7 @@ public:
     {
         x *= scale;
         y *= scale;
-        const float light = band(2 * x - t * 0.28f + 0.28f * std::cos(6 * y));
+        const float light = ribbonMask(2 * x - t * 0.28f + 0.28f * std::cos(6 * y));
         return Flow::multiply(colorAt((2 * x - t * 0.28f) / 3), light);
     }
 };
@@ -264,7 +274,7 @@ public:
         y *= scale;
         const float r = radius(x, y);
         const float angle = std::atan2(y, x);
-        const float light = band(1.8f * r + 0.13f * std::cos(8 * angle) - t * 0.12f);
+        const float light = ribbonMask(1.8f * r + 0.13f * std::cos(8 * angle) - t * 0.12f);
         return Flow::multiply(colorAt(angle / Flow::TAU + t * 0.08f), light);
     }
 };
@@ -280,7 +290,7 @@ public:
     {
         x *= scale;
         y *= scale;
-        const float light = band(1.25f * y + t * 0.18f + 0.30f * std::sin(x * 6 + t)) * shimmer(x, y, t);
+        const float light = ribbonMask(1.25f * y + t * 0.18f + 0.30f * std::sin(x * 6 + t)) * shimmer(x, y, t);
         return Flow::multiply(colorAt(y * 0.4f - t * 0.07f), light);
     }
 };
@@ -296,7 +306,7 @@ public:
     {
         x *= scale;
         y *= scale;
-        const float light = band(1.5f * y - 0.48f * std::sin(4 * std::fabs(x) - 1.6f * t));
+        const float light = ribbonMask(1.5f * y - 0.48f * std::sin(4 * std::fabs(x) - 1.6f * t));
         return Flow::multiply(colorAt(std::fabs(x) * 0.5f + t * 0.04f), light);
     }
 };
@@ -314,7 +324,7 @@ public:
         y *= scale;
         const float r = radius(x, y);
         const float angle = std::atan2(y, x);
-        const float light = band(3 * angle / Flow::TAU - 1.45f * r + 0.21f * t);
+        const float light = ribbonMask(3 * angle / Flow::TAU - 1.45f * r + 0.21f * t);
         return Flow::multiply(colorAt(r * 0.65f - t * 0.12f), light);
     }
 };
@@ -324,14 +334,14 @@ class SnowfallAnimation : public SeasonalPattern
 {
 public:
     explicit SnowfallAnimation(AnimationController &controller)
-        : SeasonalPattern(controller, Flow::HOLLY, Holiday::Christmas, "Snowfall") {}
+        : SeasonalPattern(controller, Flow::CHAMPAGNE, Holiday::Christmas, "Snowfall") {}
 
     Flow::Color sample(float x, float y, float t) const override
     {
         x *= scale;
         y *= scale;
         const float light = band(x * 2.4f + 0.14f * std::sin(t + y * 3)) * band(y * 1.7f - t * 0.38f + std::sin(x * 5));
-        return Flow::multiply(colorAt(0.33f + 0.025f * std::sin(x * 4 + t)), light);
+        return Flow::multiply(colorAt(0.54f + 0.065f * std::sin(x * 4 + t)), light);
     }
 };
 REGISTER_ANIMATION(SnowfallAnimation)
@@ -380,7 +390,8 @@ public:
         y *= scale;
         const float r = radius(x, y);
         const float angle = std::atan2(y, x);
-        const float light = band(1.25f * r - 0.25f * std::cos(6 * angle) - 0.12f * std::sin(t));
+        const float tip = 0.65f + 0.23f * std::cos(6 * angle + 0.45f * t);
+        const float light = Flow::smoothstep(1 - 5 * std::fabs(r - tip));
         return Flow::multiply(colorAt(r * 0.7f + t * 0.05f), light);
     }
 };
@@ -430,8 +441,14 @@ public:
         y *= scale;
         const float r = radius(x, y);
         const float angle = std::atan2(y, x);
-        const float light = band(2 * angle / Flow::TAU - t * 0.12f) * (0.6f + 0.4f * band(3 * r - t * 0.3f));
-        return Flow::multiply(colorAt(r + t * 0.12f), light);
+        // The web preview mirrors X. Sweep clockwise from twelve, with a
+        // shorter hour hand and a silver minute hand that catches up to it.
+        const float turn = angle / Flow::TAU + 0.25f;
+        const float minute = ribbonMask(turn + 0.10f * t, 10);
+        const float hour = ribbonMask(turn + t / 120 - 0.25f, 9) *
+                           Flow::smoothstep((0.75f - r) * 5);
+        return Flow::multiply(colorAt(0.12f + 0.41f * minute),
+                              Flow::clamp01(hour + minute));
     }
 };
 REGISTER_ANIMATION(ClockHandsAnimation)

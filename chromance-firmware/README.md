@@ -259,6 +259,20 @@ Use **Play** to preview any effect year-round. Manual playback keeps its usual a
 
 Send `{"eventMode":true,"eventLeadDays":10}` to `POST /api/config/global` for a ten-day lead. Send `{"eventMode":false}` to switch off. Older clients can still send a lead alone, with zero meaning off.
 
+#### Checking holiday playback and power
+
+The [CLI measurements](docs/holiday-validation.csv) cover one 30-second slot per effect at default settings. The emulator also ran each effect for six seconds at normal terminal speed. Each produced 91 distinct terminal frames. The following snapshots show the simulated strip output at 0, 0.86, 1.95, 3.37, 5.97 and 10.43 seconds. Display channels are multiplied by four for visibility. Dim gray dots mark unlit LEDs.
+
+- [Valentine’s Day](docs/holiday-0.png) pairs pink and red pulses with mirrored hearts, petals and ribbons.
+- [July Fourth](docs/holiday-1.png) uses red, white and blue stripes, rising rockets and spinning spokes.
+- [Halloween](docs/holiday-2.png) uses orange and violet wisps, mirrored wings and spirals.
+- [Christmas](docs/holiday-3.png) contrasts green and red ribbons with cold snow, tree lights and a low amber hearth.
+- [New Year’s Day](docs/holiday-4.png) combines gold and silver rings, falling confetti, rising bubbles and two moving clock hands.
+
+To repeat the power check, run `make emulator` and then `./emulator -a 46 -d 30000 --capture /tmp/snowfall.csv`. Use `./emulator --list` to find other IDs. Capture advances the simulation by 33 ms per frame without sleeping. Each row contains elapsed milliseconds, peak modeled milliamps across the four strip updates, and the latched RGB hex values in segment order. The column labels give LED coordinates. The command exits unsuccessfully on a budget violation.
+
+The 5 V model includes 350 mA for the controller, 560 mA for idle pixels and up to 590 mA for RGB. All 91,000 simulated strip updates stayed within 1,500 mA. Bat Wings peaked at 1,492.35 mA (7.462 W). Actual supply draw requires a meter.
+
 ## Advanced Configuration
 
 For details on the original setup process, including pin configurations from earlier versions of the firmware, please see the [Legacy Setup Guide](docs/Legacy_Setup.md).
