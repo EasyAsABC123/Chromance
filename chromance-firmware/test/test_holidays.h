@@ -99,7 +99,7 @@ void test_holidays()
         player.setLocalDate(date.month, date.day);
         player.startAnimation(rotation.id("Aurora"));
         std::vector<byte> seen;
-        const int count = date.event == Holiday::Christmas || date.event == Holiday::Halloween ? 5 : 6;
+        const int count = date.event == Holiday::Halloween ? 5 : 6;
         TEST_ASSERT(!player.getAnimation(48));
         TEST_ASSERT(rotation.id("Christmas Star") == 49);
         for (int slot = 0; slot <= count; ++slot)
@@ -119,7 +119,7 @@ void test_holidays()
     }
 
     TEST_CASE("Shared effects remain in regular rotation and use the same enabled flag");
-    for (const char *name : {"Inferno", "Heartbeat", "Fireworks"})
+    for (const char *name : {"Inferno", "Heartbeat", "Fireworks", "Sunlit Twinkle"})
     {
         AutoResumeTest::Fixture shared;
         const int id = shared.id(name);

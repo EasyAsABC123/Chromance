@@ -6,7 +6,7 @@
 
 namespace Flow {
 constexpr float TAU = 6.28318530718f;
-enum Palette { AURORA, OCEAN, RAINBOW, SUNSET, LAVA, ROSE, LIBERTY, SPOOKY, HOLLY, CHAMPAGNE, PALETTE_COUNT };
+enum Palette { AURORA, OCEAN, RAINBOW, SUNSET, LAVA, ROSE, LIBERTY, SPOOKY, HOLLY, CHAMPAGNE, SUNLIGHT, PALETTE_COUNT };
 constexpr int PALETTE_STOPS = 6;
 
 struct Color { float r, g, b; };
@@ -60,7 +60,8 @@ inline const Color* paletteStops(int id) {
         {{245, 0, 12}, {255, 15, 18}, {245, 245, 255}, {40, 110, 255}, {12, 24, 255}, {62, 112, 255}},
         {{185, 0, 255}, {85, 0, 190}, {255, 60, 0}, {255, 110, 0}, {255, 44, 0}, {125, 0, 255}},
         {{255, 0, 8}, {255, 12, 6}, {255, 215, 150}, {0, 186, 35}, {0, 225, 55}, {255, 215, 150}},
-        {{255, 126, 5}, {255, 215, 76}, {255, 245, 190}, {160, 180, 255}, {240, 236, 255}, {255, 182, 20}}
+        {{255, 126, 5}, {255, 215, 76}, {255, 245, 190}, {160, 180, 255}, {240, 236, 255}, {255, 182, 20}},
+        {{255, 171, 40}, {255, 211, 79}, {255, 247, 229}, {255, 255, 255}, {255, 250, 245}, {255, 214, 96}}
     };
     return colors[id >= 0 && id < PALETTE_COUNT ? id : AURORA];
 }

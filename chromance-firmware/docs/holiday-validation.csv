@@ -26,3 +26,4 @@ id,effect,frames,changed_steps,peak_mA,peak_W_at_5V,minimum_peak_channel,mean_li
 51,Champagne Fizz,910,909,1483.8824,7.41941,42,195.6
 52,Clock Hands,910,909,1489.3725,7.44686,29,144.9
 53,Disco Ball,910,909,1485.0588,7.42529,41,211.6
+54,Sunlit Twinkle,910,909,1494.1569,7.47078,48,93.7

@@ -111,7 +111,8 @@ void checkStableIds()
         "PatriotPinwheelAnimation", "RocketTrailsAnimation", "StarSpanglesAnimation", "ParadeMarchAnimation",
         "SpiderWebAnimation", "WitchBrewAnimation", "BatWingsAnimation", "HauntedVortexAnimation",
         "SnowfallAnimation", "TreeLightsAnimation", nullptr, "ChristmasStarAnimation",
-        "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation"
+        "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation",
+        "SunlitTwinkleAnimation"
     };
     const auto entries = AnimationRegistry::getInstance().getSortedEntries();
     const size_t count = sizeof(expected) / sizeof(expected[0]);
@@ -284,6 +285,24 @@ void checkContrastCycle(const char *name)
 void test_smooth_animations()
 {
     FlowTest::checkStableIds();
+    TEST_CASE("Sunlit Twinkle keeps white and gold highlights among dark pixels");
+    {
+        FlowTest::Fixture twinkle("Sunlit Twinkle");
+        TEST_ASSERT(twinkle.index == 54);
+        for (int step = 0; step < 60; ++step)
+        {
+            twinkle.advance(500);
+            int white = 0, gold = 0, dark = 0;
+            for (const auto &segment : twinkle.leds.ledColors)
+                for (const auto &pixel : segment)
+                {
+                    if (!pixel[0]) ++dark;
+                    if (pixel[0] > 40 && pixel[2] > 0.8f * pixel[0]) ++white;
+                    if (pixel[0] > 40 && pixel[2] < 0.4f * pixel[0] && pixel[1] > 0.6f * pixel[0]) ++gold;
+                }
+            TEST_ASSERT(white > 0 && gold > 0 && dark > Constants::NUM_OF_PIXELS / 2);
+        }
+    }
     TEST_CASE("Cyclic palette continuity");
     for (int palette = 0; palette < Flow::PALETTE_COUNT; ++palette)
     {
@@ -308,7 +327,7 @@ void test_smooth_animations()
         FlowTest::checkContrastCycle(name);
     }
 
-    const char *names[] = {"Aurora", "Color Waves", "Lava Lamp", "Noise Drift", "Ocean Waves"};
+    const char *names[] = {"Aurora", "Color Waves", "Lava Lamp", "Noise Drift", "Ocean Waves", "Sunlit Twinkle"};
     for (const char *name : names)
     {
         FlowTest::checkEffect(name);

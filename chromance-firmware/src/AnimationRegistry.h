@@ -53,7 +53,8 @@ public:
             "PatriotPinwheelAnimation", "RocketTrailsAnimation", "StarSpanglesAnimation", "ParadeMarchAnimation",
             "SpiderWebAnimation", "WitchBrewAnimation", "BatWingsAnimation", "HauntedVortexAnimation",
             "SnowfallAnimation", "TreeLightsAnimation", "" /* retired Hearth Glow, ID 48 */, "ChristmasStarAnimation",
-            "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation"
+            "ConfettiRainAnimation", "ChampagneFizzAnimation", "ClockHandsAnimation", "DiscoBallAnimation",
+            "SunlitTwinkleAnimation"
         };
         const int count = sizeof(names) / sizeof(names[0]);
         for (int i = 0; i < count; ++i) if (name == names[i]) return i;

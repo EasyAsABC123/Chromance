@@ -464,7 +464,7 @@ String ChromanceWebServer::getStatusJson()
     JsonDocument doc;
     doc["type"] = "status";
     doc["uptimeMs"] = millis();
-    doc["firmwareRevision"] = "holiday-6";
+    doc["firmwareRevision"] = "holiday-7";
 #ifdef ESP32
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["resetReason"] = static_cast<int>(esp_reset_reason());

@@ -624,7 +624,7 @@ const char script_js[] PROGMEM = R"js(
                   const input = document.createElement(key === 'palette' ? 'select' : 'input');
                   input.id = 'cfg_' + key;
                   if (key === 'palette') {
-                      ['Aurora', 'Ocean', 'Rainbow', 'Sunset', 'Lava', 'Rose', 'Liberty', 'Spooky', 'Holly', 'Champagne'].forEach((name, id) => {
+                      ['Aurora', 'Ocean', 'Rainbow', 'Sunset', 'Lava', 'Rose', 'Liberty', 'Spooky', 'Holly', 'Champagne', 'Sunlight'].forEach((name, id) => {
                           const option = document.createElement('option');
                           option.value = id;
                           option.textContent = name;

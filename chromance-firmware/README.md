@@ -256,16 +256,20 @@ With Auto Switching on, holiday effects take nine of every ten slots during the 
 | Valentine’s Day · Feb 14 | Heartbeat, Rose Pulse, Love Letters, Twin Hearts, Rose Petals, Silk Ribbons |
 | Independence Day · Jul 4 | Fireworks, Liberty Waves, Patriot Pinwheel, Rocket Trails, Star Spangles, Parade March |
 | Halloween · Oct 31 | Ghost Lights, Spider Web, Witch Brew, Bat Wings, Haunted Vortex |
-| Christmas · Dec 25 | Inferno, Candy Cane, Snowfall, Tree Lights, Christmas Star |
+| Christmas · Dec 25 | Inferno, Candy Cane, Snowfall, Tree Lights, Christmas Star, Sunlit Twinkle |
 | New Year’s Day · Jan 1 | Fireworks, Midnight Sparks, Confetti Rain, Champagne Fizz, Clock Hands, Disco Ball |
 
-Inferno, Fireworks and Heartbeat also play year-round. Each has one entry in the UI. Disabling it affects every playlist. During a lead-in, a shared effect matching the holiday counts only toward holiday slots. Hearth Glow’s old ID 48 is reserved so later presets keep their IDs.
+Sunlit Twinkle, Inferno, Fireworks and Heartbeat also play year-round. Each has one entry in the UI. Disabling it affects every playlist. During a lead-in, a shared effect matching the holiday counts only toward holiday slots. Hearth Glow’s old ID 48 is reserved so later presets keep their IDs.
 
 For example, a 14-day lead reserves 90% of slots for Christmas effects December 11–17. Christmas takes priority December 18–25. New Year’s effects take over December 26 through January 1. Dates follow the controller’s local clock.
 
 Use **Play** to preview any effect year-round. Manual playback keeps its usual auto-resume timer. If every matching effect is disabled during the exclusive week, the wall goes dark until one is enabled or the window ends. Outside event windows or without a valid clock, Auto Switching uses regular effects.
 
 Send `{"eventMode":true,"eventLeadDays":10}` to `POST /api/config/global` for a ten-day lead. Send `{"eventMode":false}` to switch off. Older clients can still send a lead alone, with zero meaning off.
+
+#### Sunlit Twinkle
+
+[Preview Sunlit Twinkle](docs/sunlit-twinkle.gif) in the year-round and Christmas playlists. Each light rises independently to a white or sun-gold peak and fades through amber. Speed changes the pace. Scale lengthens the tails so more lights overlap. Choose Sunlight for the original colors. The preview uses simulated post-limit output with boosted exposure and illustrative halos.
 
 #### Checking holiday playback and power
 
@@ -279,7 +283,7 @@ The [CLI measurements](docs/holiday-validation.csv) cover one 30-second slot per
 
 To repeat the power check, run `make emulator` and then `./emulator -a 46 -d 30000 --capture /tmp/snowfall.csv`. Use `./emulator --list` to find other IDs. Capture advances the simulation by 33 ms per frame without sleeping. Each row contains elapsed milliseconds, peak modeled milliamps across the four strip updates, and the latched RGB hex values in segment order. The column labels give LED coordinates. The command exits unsuccessfully on a budget violation.
 
-The 5 V model includes 350 mA for the controller, 560 mA for idle pixels and up to 590 mA for RGB. All 98,280 simulated strip updates stayed within 1,500 mA. Fireworks peaked at 1,499.96 mA (7.4998 W) in this run. Randomized effects vary between runs. Actual supply draw requires a meter.
+The 5 V model includes 350 mA for the controller, 560 mA for idle pixels and up to 590 mA for RGB. All 101,920 simulated strip updates stayed within 1,500 mA. Fireworks peaked at 1,499.96 mA (7.4998 W) in this run. Randomized effects vary between runs. Actual supply draw requires a meter.
 
 ## Advanced Configuration
 
