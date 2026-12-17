@@ -211,6 +211,17 @@ void LedController::show()
       byte g = ledColors[segment][fromBottom][1];
       byte b = ledColors[segment][fromBottom][2];
 
+      // The wall renders saturated greens too cyan. Remove at most 75%
+      // of blue above the neutral component, tapering to zero at B/G = 0.8.
+      // Use unscaled ratios so dimming cannot move the hue boundary.
+      // Keep the original budget and browser frame; only reduce strip output.
+      if (b > r && 5 * b < 4 * g)
+      {
+        const int excess = 3 * (b - r);
+        const int taper = 4 * g - 5 * b;
+        b -= (excess < taper ? excess : taper) / 4;
+      }
+
       if (scale < 1.0f)
       {
         r = (byte)(r * scale);

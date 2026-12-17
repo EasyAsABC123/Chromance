@@ -53,6 +53,25 @@ void test_power_limit()
     }
     TEST_ASSERT(observedShows == 8 * Constants::NUMBER_OF_STRIPS);
 
+    TEST_CASE("Wall greens have less blue without recoloring the browser or other hues");
+    leds.clear();
+    const byte samples[][4] = {
+        // Input RGB and expected physical blue before current limiting.
+        {0, 186, 35, 9}, {0, 225, 55, 14}, {0, 200, 150, 138},
+        {0, 255, 0, 0}, {0, 200, 160, 160}, {0, 255, 255, 255},
+        {0, 0, 255, 255}, {255, 255, 255, 255}, {255, 215, 150, 150},
+        {40, 200, 40, 40}, {150, 220, 20, 20}
+    };
+    for (const auto &sample : samples)
+    {
+        leds.setPixelColor(0, 0, sample[0], sample[1], sample[2]);
+        leds.show();
+        const auto &map = Topology::ledAssignments[0];
+        const uint32_t actual = leds.getStrip(map[0])->latchedPixels[map[2]];
+        TEST_ASSERT(actual == Adafruit_NeoPixel::Color(sample[0], sample[1], sample[3]));
+        TEST_ASSERT(leds.ledColors[0][0][2] == sample[2]);
+    }
+
     TEST_CASE("Strip redistribution stays within budget at every physical latch");
     // The old numerical strip order would latch blue's new bright frame before
     // black's old bright frame went dark, approximately doubling dynamic load.
