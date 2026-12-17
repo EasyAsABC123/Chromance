@@ -58,6 +58,20 @@ const char index_html[] PROGMEM = R"html(
             </div>
             
             <div class="config-field">
+                <label for="global_eventLeadDays">Event Mode</label>
+                <select id="global_eventLeadDays"><option value="0">Off</option>
+                    <option value="7">7 days before</option>
+                    <option value="8">8 days before</option>
+                    <option value="9">9 days before</option>
+                    <option value="10">10 days before</option>
+                    <option value="11">11 days before</option>
+                    <option value="12">12 days before</option>
+                    <option value="13">13 days before</option>
+                    <option value="14">14 days before</option>
+                </select>
+                <p>Auto Switching plays the holiday effect through Valentine's Day, July 4, Halloween, Christmas or New Year's Day. Christmas takes priority through Dec 25.</p>
+            </div>
+            <div class="config-field">
                 <label for="global_autoResumeMinutes">Resume Auto Switching After (minutes)</label>
                 <input type="number" id="global_autoResumeMinutes" min="0" max="1440" step="1">
                 <small>After Play or turning Auto Switching off. 0 keeps manual mode until you turn it on. Saving a changed timeout starts a fresh countdown.</small>
@@ -374,6 +388,7 @@ const char script_js[] PROGMEM = R"js(
           if (data.rainbowBrightness !== undefined) {
               document.getElementById('global_rainbowBrightness').value = data.rainbowBrightness;
           }
+          document.getElementById('global_eventLeadDays').value = data.eventLeadDays || 0;
           if (data.autoResumeMinutes !== undefined) {
               document.getElementById('global_autoResumeMinutes').value = data.autoResumeMinutes;
           }
@@ -436,6 +451,7 @@ const char script_js[] PROGMEM = R"js(
           return;
       }
       const config = {
+          eventLeadDays: Number(document.getElementById('global_eventLeadDays').value),
           autoResumeMinutes: autoResumeMinutes,
           rainbowBrightness: parseInt(document.getElementById('global_rainbowBrightness').value),
           sleepEnabled: document.getElementById('global_sleepToggle').checked,
@@ -500,7 +516,7 @@ const char script_js[] PROGMEM = R"js(
                   const input = document.createElement(key === 'palette' ? 'select' : 'input');
                   input.id = 'cfg_' + key;
                   if (key === 'palette') {
-                      ['Aurora', 'Ocean', 'Rainbow', 'Sunset', 'Lava'].forEach((name, id) => {
+                      ['Aurora', 'Ocean', 'Rainbow', 'Sunset', 'Lava', 'Rose', 'Liberty', 'Spooky', 'Holly', 'Champagne'].forEach((name, id) => {
                           const option = document.createElement('option');
                           option.value = id;
                           option.textContent = name;

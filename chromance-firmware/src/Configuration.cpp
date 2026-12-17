@@ -37,6 +37,7 @@ void Configuration::serialize(JsonObject &doc)
 {
     doc["sleepEnabled"] = sleepEnabled;
     doc["rainbowBrightness"] = rainbowBrightness;
+    doc["eventLeadDays"] = eventLeadDays;
     doc["autoResumeMinutes"] = autoResumeMinutes;
 
     if (animationController) {
@@ -56,6 +57,12 @@ void Configuration::serialize(JsonObject &doc)
 void Configuration::deserialize(const JsonObject &doc)
 {
     bool changed = false;
+    if (doc["eventLeadDays"].is<int>() && validEventLead(doc["eventLeadDays"]) &&
+        eventLeadDays != doc["eventLeadDays"].as<int>())
+    {
+        eventLeadDays = doc["eventLeadDays"];
+        changed = true;
+    }
     if (doc["sleepEnabled"].is<bool>())
     {
         bool newSleep = doc["sleepEnabled"];
@@ -154,6 +161,8 @@ void Configuration::load()
     }
 
     // Load values directly without triggering save()
+    if (doc["eventLeadDays"].is<int>() && validEventLead(doc["eventLeadDays"]))
+        eventLeadDays = doc["eventLeadDays"];
     if (doc["sleepEnabled"].is<bool>())
     {
         sleepEnabled = doc["sleepEnabled"];

@@ -105,7 +105,8 @@ void checkStableIds()
         "MeteorShowerAnimation", "PlasmaAnimation", "RainbowAnimation", "RainbowPinwheelAnimation",
         "RainbowRadiateAnimation", "RandomAnimation", "SearchlightAnimation", "ShootingStarAnimation",
         "SnakeAnimation", "StarburstAnimation", "WaterAnimation", "WaveAnimation",
-        "AuroraAnimation", "ColorWavesAnimation", "LavaLampAnimation", "NoiseDriftAnimation", "OceanWavesAnimation"
+        "AuroraAnimation", "ColorWavesAnimation", "LavaLampAnimation", "NoiseDriftAnimation", "OceanWavesAnimation",
+        "RosePulseAnimation", "LibertyWavesAnimation", "GhostLightsAnimation", "CandyCaneAnimation", "MidnightSparksAnimation"
     };
     const auto entries = AnimationRegistry::getInstance().getSortedEntries();
     const size_t count = sizeof(expected) / sizeof(expected[0]);
@@ -154,7 +155,7 @@ void checkEffect(const char *name)
     TEST_ASSERT(defaults["speed"].as<float>() == 1.0f);
     TEST_ASSERT(defaults["scale"].as<float>() == 1.0f);
     TEST_ASSERT(defaults["brightness"].as<int>() == 160);
-    TEST_ASSERT(defaults["palette"].as<int>() >= 0 && defaults["palette"].as<int>() <= 4);
+    TEST_ASSERT(defaults["palette"].as<int>() >= 0 && defaults["palette"].as<int>() < Flow::PALETTE_COUNT);
 
     const Frame initial = capture(fixture.leds);
     TEST_ASSERT(std::any_of(initial.begin(), initial.end(), [](byte value) { return value > 0; }));
@@ -226,7 +227,7 @@ void checkEffect(const char *name)
     TEST_ASSERT(output["speed"].as<float>() >= 0.0f && output["speed"].as<float>() <= 3.0f);
     TEST_ASSERT(output["scale"].as<float>() >= 0.25f && output["scale"].as<float>() <= 3.0f);
     TEST_ASSERT(output["brightness"].as<int>() >= 0 && output["brightness"].as<int>() <= 255);
-    TEST_ASSERT(output["palette"].as<int>() >= 0 && output["palette"].as<int>() <= 4);
+    TEST_ASSERT(output["palette"].as<int>() >= 0 && output["palette"].as<int>() < Flow::PALETTE_COUNT);
 
     input.clear();
     input["brightness"] = 0;
@@ -286,6 +287,12 @@ void test_smooth_animations()
         TEST_ASSERT(std::fabs(below.r - above.r) < 0.02f &&
                     std::fabs(below.g - above.g) < 0.02f &&
                     std::fabs(below.b - above.b) < 0.02f);
+    }
+
+    for (const char *name : {"Rose Pulse", "Liberty Waves", "Ghost Lights", "Candy Cane", "Midnight Sparks"})
+    {
+        FlowTest::checkEffect(name);
+        FlowTest::checkContrastCycle(name);
     }
 
     const char *names[] = {"Aurora", "Color Waves", "Lava Lamp", "Noise Drift", "Ocean Waves"};

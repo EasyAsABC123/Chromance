@@ -30,7 +30,7 @@ void AnimationController::recalculateAutoPulseTypes()
   numberOfAutoPulseTypes = 0;
   for (auto anim : animations)
   {
-    if (anim != nullptr && anim->isEnabled())
+    if (anim != nullptr && anim->isEnabled() && anim->holiday() == Holiday::None)
     {
       numberOfAutoPulseTypes++;
     }
@@ -83,7 +83,7 @@ void AnimationController::update()
   }
 
   // Check for new animation trigger
-  if (numberOfAutoPulseTypes > 0 && millis() - lastRandomPulse >= Constants::randomPulseTime)
+  if (millis() - lastRandomPulse >= Constants::randomPulseTime)
   {
     bool readyToSwitch = true;
 
@@ -107,7 +107,15 @@ void AnimationController::update()
             (previous < animations.size() && animations[previous]->isFinished()))
         {
           baseColor = random(0xFFFF);
-          startAnimation(next);
+          if (next == 255)
+          {
+            animations[previous]->stop();
+            currentAutoPulseType = 255;
+            for (auto &ripple : ripples) ripple.state = STATE_DEAD;
+            ledController.clear();
+            notifyStateChange();
+          }
+          else startAnimation(next);
         }
 
         lastRandomPulse = millis();
@@ -140,32 +148,39 @@ void AnimationController::rollNewBaseColor()
     baseColor = (prev + 0x8000) & 0xFFFF;
 }
 
+void AnimationController::setLocalDate(int month, int day)
+{
+  RuntimeLock guard;
+  localMonth = month;
+  localDay = day;
+}
+
 byte AnimationController::getNextAnimation()
 {
-  if (currentAutoPulseType == 255 || (numberOfAutoPulseTypes > 1 && millis() - lastAutoPulseChange >= Constants::RIPPLE_TIMEOUT))
+  const Holiday event = holidayForDate(localMonth, localDay, configuration.getEventLeadDays());
+  if (event != Holiday::None)
   {
-    byte possiblePulse = 255;
-    int attempts = 0;
-    while (attempts < 100)
-    {
-      if (animations.empty()) break;
-      
-      possiblePulse = random(animations.size());
-
-      if (possiblePulse == currentAutoPulseType)
-      {
-        attempts++;
-        continue;
-      }
-
-      if (animations[possiblePulse] != nullptr && animations[possiblePulse]->isEnabled())
-      {
-        return possiblePulse;
-      }
-      attempts++;
-    }
+    for (byte i = 0; i < animations.size(); ++i)
+      if (animations[i]->holiday() == event && animations[i]->isEnabled()) return i;
   }
-  return currentAutoPulseType;
+
+  // Seasonal effects remain manually selectable year-round. Leave one
+  // immediately on the next automatic check when its window closes.
+  const byte current = currentAutoPulseType;
+  const bool regular = current < animations.size() &&
+      animations[current]->holiday() == Holiday::None && animations[current]->isEnabled();
+  if (regular && millis() - lastAutoPulseChange < Constants::RIPPLE_TIMEOUT) return current;
+
+  const int choices = numberOfAutoPulseTypes - (regular ? 1 : 0);
+  if (choices <= 0) return regular ? current : 255;
+  int selected = random(choices);
+  for (byte i = 0; i < animations.size(); ++i)
+  {
+    if (i == current || !animations[i]->isEnabled() || animations[i]->holiday() != Holiday::None)
+      continue;
+    if (selected-- == 0) return i;
+  }
+  return 255;
 }
 
 void AnimationController::startAnimation(byte animation)

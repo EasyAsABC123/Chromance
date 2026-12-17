@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <vector>
 #include "Constants.h"
+#include "Holiday.h"
 #include "LedController.h"
 #include "Configuration.h"
 #include "ripple.h"
@@ -20,6 +21,7 @@ public:
   AnimationController(LedController &ledController, Configuration &configuration);
   ~AnimationController();
   void init();
+  void setLocalDate(int month, int day);
   void update(); // Main loop update (advance animations)
 
   // Helper methods exposed for animations
@@ -55,6 +57,7 @@ private:
 
   unsigned int baseColor = 0;
   unsigned long lastRandomPulse = 0;
+  int localMonth = 0, localDay = 0;
   bool autoSwitching = true;
   bool autoResumePending = false;
   uint32_t manualPauseStartedAt = 0;

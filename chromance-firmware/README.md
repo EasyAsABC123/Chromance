@@ -239,6 +239,22 @@ The firmware comes with a variety of built-in animations:
 - Rainbow Radiate
 - Shooting Star
 
+### Event Mode
+
+In **Global Settings → Event Mode**, choose a lead time of 7–14 days and save. The default is Off. With Auto Switching on, the matching effect takes over at the next eligible switch and runs through the holiday on the controller’s local clock. For example, a 14-day lead starts Christmas on December 11. Christmas takes priority over New Year’s Day through December 25.
+
+| Date | Effect | Motion |
+| --- | --- | --- |
+| February 14 | Rose Pulse | A pink heart outline expands and contracts |
+| July 4 | Liberty Waves | Red, white and blue stripes ripple across the wall |
+| October 31 | Ghost Lights | Purple and orange wisps drift upward |
+| December 25 | Candy Cane | Red, warm white and green ribbons travel diagonally |
+| January 1 | Midnight Sparks | Gold and silver rings expand with shimmering highlights |
+
+Use **Play** to preview any effect year-round. Manual playback keeps its usual auto-resume timer. Holiday effects stay out of ordinary rotation. When the clock is unavailable, the matching effect is disabled, or the window ends, Auto Switching returns to enabled regular effects. If none are enabled, the wall goes dark until an effect is eligible.
+
+The global configuration API stores `eventLeadDays` across reboots. Send `{"eventLeadDays":10}` to `POST /api/config/global` for a ten-day lead or use 0 to turn it off.
+
 ## Advanced Configuration
 
 For details on the original setup process, including pin configurations from earlier versions of the firmware, please see the [Legacy Setup Guide](docs/Legacy_Setup.md).

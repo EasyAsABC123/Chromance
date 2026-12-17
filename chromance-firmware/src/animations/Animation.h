@@ -2,6 +2,7 @@
 #define ANIMATION_H
 
 #include <Arduino.h>
+#include "../Holiday.h"
 #include "../ripple.h"
 #include "../Constants.h"
 
@@ -22,6 +23,7 @@ public:
   virtual bool isFinished() { return true; }
   bool isEnabled() const { return enabled; }
   virtual const char *getName() const = 0;
+  virtual Holiday holiday() const { return Holiday::None; }
   virtual bool hasConfig() const { return false; }
   virtual void getConfig(JsonObject &doc) {
       doc["enabled"] = enabled;

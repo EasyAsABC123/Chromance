@@ -92,10 +92,13 @@ void Core0Task(void *pvParameters)
       struct tm timeinfo;
       if (!getLocalTime(&timeinfo, 10))
       {
+        animationController.setLocalDate(0, 0);
         Serial.println("Failed to obtain time");
         delay(100);
         continue;
       }
+
+      animationController.setLocalDate(timeinfo.tm_mon + 1, timeinfo.tm_mday);
 
       // Sleep between 10pm and 8am
       if (timeinfo.tm_hour >= 22 || timeinfo.tm_hour < 8)

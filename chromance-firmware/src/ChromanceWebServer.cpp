@@ -147,6 +147,11 @@ void ChromanceWebServer::setupRoutes()
                 request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Invalid JSON\"}");
                 return;
             }
+            if (doc.containsKey("eventLeadDays") &&
+                (!doc["eventLeadDays"].is<int>() || !validEventLead(doc["eventLeadDays"]))) {
+                request->send(400, "application/json", R"({"status":"error","message":"eventLeadDays must be 0 or 7-14"})");
+                return;
+            }
             if (doc.containsKey("autoResumeMinutes") &&
                 (!doc["autoResumeMinutes"].is<int>() || doc["autoResumeMinutes"].as<int>() < 0 ||
                  doc["autoResumeMinutes"].as<int>() > Configuration::MAX_AUTO_RESUME_MINUTES)) {
@@ -433,7 +438,7 @@ String ChromanceWebServer::getStatusJson()
     JsonDocument doc;
     doc["type"] = "status";
     doc["uptimeMs"] = millis();
-    doc["firmwareRevision"] = "heartbeat-contrast-1";
+    doc["firmwareRevision"] = "holiday-1";
 #ifdef ESP32
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["resetReason"] = static_cast<int>(esp_reset_reason());
