@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chromance · Playlist previews</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141617;color:#f4f6f7;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:1370px;margin:auto;padding:30px}
+header,.line,.row,.controls,.intro{display:flex;align-items:center;gap:10px}
+header,.line,.intro{justify-content:space-between}
+header{margin-bottom:26px}
+h1,h2,h3,p{margin:0}
+h1{font-size:24px;letter-spacing:-.6px}
+h1 span{color:#35d1e7}
+h2{font-size:19px;letter-spacing:-.3px}
+h3,summary{font-size:14px;font-weight:650}
+p,small{color:#b6bdc2;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+article{min-width:0}
+.intro{margin-bottom:14px;justify-content:flex-start}
+.letter{border-radius:8px;background:#30383b;color:#81e9f6;padding:8px 13px;font-size:17px;font-weight:700}
+.panel{background:#252829;border:1px solid #3a3e40;border-radius:16px;padding:16px;min-height:664px}
+.line{font-weight:600}
+.line small{font-weight:400}
+.status{padding:13px 0 15px;display:flex;align-items:center;gap:8px;color:#bdd1d5;font-size:13px;min-height:48px}
+.dot{width:8px;height:8px;background:#28cde2;box-shadow:0 0 9px #28cde275;border-radius:50%;flex-shrink:0}
+button,select,input{font:inherit;color:inherit;border:1px solid #484e50;background:#303435;border-radius:7px;padding:7px 10px;min-width:0}
+button,select,summary{cursor:pointer}
+button{font-weight:600;font-size:13px}
+button:hover,select:hover{border-color:#42d7ec}
+:focus-visible{outline:2px solid #52dff2;outline-offset:2px}
+button[role=switch]{height:25px;width:44px;border:0;border-radius:25px;padding:3px;background:#666}
+button[role=switch]:before{content:"";display:block;background:white;height:19px;width:19px;border-radius:50%}
+button[aria-checked=true]{background:#099db6}
+button[aria-checked=true]:before{margin-left:19px}
+.controls{margin-bottom:15px}
+input,select{width:100%;height:38px;font-size:13px}
+input::placeholder{color:#aeb4b8}
+input{background:#1c1f20}
+.controls select{width:46%}
+.rows{display:grid;gap:5px;margin-top:8px}
+.row{min-height:54px;padding:8px 10px;background:#323637;border:1px solid transparent;border-radius:8px}
+.row strong{display:block;font-size:14px}
+.row div{flex:1;min-width:0}
+.row small{display:block;font-size:12px}
+.row.live{background:#203e41;border-color:#35646a}
+.row.live button{background:transparent;color:#74e8ee;border:0;padding-right:0}
+.play{background:#12bfd5;color:#072329;border:none;min-width:57px}
+.play:hover{background:#6ce5ef}
+.tag{font-size:11px;line-height:1.6;font-weight:600;border-radius:5px;color:#89e4f1;background:#184750;padding:2px 7px;white-space:nowrap}
+.gold{background:#51422b;color:#ffda91}
+.note{margin-top:15px;border-top:1px solid #414546;padding-top:12px}
+details{margin-top:14px}
+summary{color:#eff3f4}
+summary small{float:right;font-weight:400}
+details:not([open]){padding-bottom:9px;border-bottom:1px solid #414546}
+.more{width:100%;color:#c2d0d4;background:transparent;margin-top:7px}
+.hint{color:#c2c8cb;line-height:1.5;margin:10px 0}
+#views{display:flex;gap:5px}
+#views button{padding:6px 12px;background:transparent}
+#views [aria-pressed=true]{background:#364448;color:#93e8f4;border-color:#45666c}
+.grid.single{max-width:760px;margin:auto;display:block}
+.single .panel{min-height:0}
+[hidden]{display:none!important}
+@media(max-width:1100px){.grid{grid-template-columns:1fr;max-width:650px;margin:auto}.panel{min-height:0}header{flex-wrap:wrap}article{margin-bottom:14px}}
+@media(max-width:580px){main{padding:16px}.panel{padding:12px}h1{font-size:21px}.row{gap:6px;padding:8px}.tag{white-space:normal}.row strong{font-size:13px}#views button{padding:6px 10px}.status{flex-wrap:wrap}}
+</style>
+<main>
+<header>
+<div><h1><span>Chromance</span> &nbsp; Animation library</h1>
+<p>Interactive previews · Sample playback only. Your device stays unchanged.</p></div>
+<nav id="views" aria-label="Preview layout"></nav>
+</header>
+<div class="grid"></div>
+</main>
+<script>
+const regular = ["Aurora", "Bio Pulse", "Bouncing Balls", "Center Pulse", "Chase", "Color Waves", "Cube Pulse", "Digital Rain", "Fireflies", "Fireworks", "Glitch", "Heartbeat", "Inferno", "Lava Lamp", "Lightning", "Meteor Shower", "Noise Drift", "Ocean Waves", "Plasma", "Rainbow", "Rainbow Pinwheel", "Rainbow Radiate", "Random Pulse", "Searchlight", "Shooting Star", "Snake", "Starburst", "Water Pour", "Wave"];
+const groups = {
+  'Christmas':['Candy Cane','Christmas Star','Inferno','Snowfall','Tree Lights'],
+  'Halloween':['Bat Wings','Ghost Lights','Haunted Vortex','Spider Web','Witch Brew'],
+  'July 4':['Fireworks','Liberty Waves','Parade March','Patriot Pinwheel','Rocket Trails','Star Spangles'],
+  "New Year's Day":['Champagne Fizz','Clock Hands','Confetti Rain','Disco Ball','Fireworks','Midnight Sparks'],
+  "Valentine's Day":['Heartbeat','Love Letters','Rose Petals','Rose Pulse','Silk Ribbons','Twin Hearts']
+};
+const holidays=Object.keys(groups);
+const events=name=>holidays.filter(h=>groups[h].includes(name));
+const shared=regular.filter(name=>events(name).length);
+const all=[...new Set([...regular,...Object.values(groups).flat()])].sort();
+const isRegular=name=>regular.includes(name);
+const grid=document.querySelector('.grid');
+const designs=[
+  ['Separate sections','One home for each effect'],
+  ['Playlist view','Browse the full lineup for any holiday'],
+  ['Availability labels','See where each effect plays at a glance']
+];
+const badge=(text,style='')=>'<span class="tag '+style+'">'+text+'</span>';
+const preferred=['Inferno','Tree Lights','Candy Cane','Fireworks','Heartbeat','Plasma','Snowfall'];
+const featured=[...preferred,...all.filter(n=>!preferred.includes(n))];
+const options=names=>names.map(n=>'<option>'+n+'</option>').join('');
+designs.forEach(([title,description],index)=>{
+ const letter='ABC'[index];
+ const panel=document.createElement('article');
+ panel.innerHTML=`<div class="intro"><span class="letter">${letter}</span><div><h2>${title}</h2><p>${description}</p></div></div>
+ <section class="panel">
+ <div class="line">Event Mode<button role="switch" aria-label="Event Mode in preview ${letter}" aria-checked="true"></button></div>
+ <div class="status" aria-live="polite"></div>
+ <div class="controls">${index===1?
+ '<select style="width:100%" aria-label="Browse playlist">'+options([...holidays,'Year-round'])+'</select>':
+ '<input type="search" aria-label="Find an animation" placeholder="Find an animation">'+
+ (index===2?'<select aria-label="Filter availability">'+options(['All effects','Year-round','Shared','Holiday only'])+'</select>':'')}</div>
+ <div class="results"></div>
+ <p class="note">Labels describe automatic rotation. You can play any effect manually all year.</p>
+ </section>`;
+ grid.append(panel);
+ const pick=s=>panel.querySelector(s);
+ const results=pick('.results'),toggle=pick('[role=switch]');
+ let playing='Tree Lights',manual=false,expanded=false;
+ const folds=new Map();
+ function rows(names,caption=()=>'',tag=()=>''){
+   return '<div class="rows">'+names.map(name=>{
+     const live=name===playing;
+     const detail=caption(name);
+     return `<div class="row ${live?'live':''}"><div><strong>${name}</strong>${detail?'<small>'+detail+'</small>':''}</div>
+     ${tag(name)}<button class="play" data-name="${name}" aria-label="${live?'Playing':'Play'} ${name}" ${live?'disabled':''}>${live?'Playing':'Play'}</button></div>`;
+   }).join('')+'</div>';
+ }
+ function fold(label,names,open,content){
+   if(!names.length)return '';
+   const show=pick('input').value || (folds.get(label)??open);
+   return `<details ${show?'open':''}><summary>${label}<small>${names.length}</small></summary>${content}</details>`;
+ }
+ const also=name=>events(name).join(' / ');
+ const more=()=>'<button class="more" data-more>Show all '+all.length+' effects</button>';
+ function render(){
+   const enabled=toggle.getAttribute('aria-checked')==='true';
+   pick('.status').innerHTML='<span class="dot"></span>'+(manual?'Manual · '+playing+' <button data-resume>Resume auto</button>':enabled?'Christmas · 9 of 10 slots · '+playing:'Year-round rotation · '+playing);
+   const q=pick('input')?.value.trim().toLowerCase()||'';
+   const match=n=>n.toLowerCase().includes(q);
+   const filter=pick('select')?.value;
+   if(index===0){
+     const both=shared.filter(match),others=regular.filter(n=>!shared.includes(n)&&match(n));
+     results.innerHTML='<h3>Year-round</h3>'+
+      rows(both,n=>'Also in '+also(n))+
+      fold('More year-round effects',others,false,rows(others))+
+      '<h3 class="note">Holiday only</h3>'+
+      holidays.map(h=>{
+        const names=groups[h].filter(n=>!isRegular(n)&&match(n));
+        return fold(h,names,h==='Christmas',rows(names));
+      }).join('');
+   }else if(index===1){
+     const normal=filter==='Year-round';
+     const names=normal?[...shared,...regular.filter(n=>!shared.includes(n))]:groups[filter];
+     const both=names.filter(isRegular);
+     results.innerHTML=`<div class="line">${filter} playlist <small>${names.length} effects</small></div>`+
+       (normal?rows(names,n=>also(n)?'Also in '+also(n):''):
+       '<p class="hint">Includes '+both.length+' year-round '+(both.length===1?'effect':'effects')+' and '+(names.length-both.length)+' holiday exclusives.</p>'+
+       rows(names,()=>'',n=>isRegular(n)?badge('Also year-round'):badge('Holiday only','gold')))+
+       '<p class="hint">Choosing a playlist here only changes the list you see.</p>';
+   }else{
+     const names=featured.filter(match).filter(n=>filter==='All effects'||(filter==='Shared'?shared.includes(n):filter==='Year-round'?isRegular(n):!isRegular(n)));
+     const limited=!q&&!expanded&&filter==='All effects';
+     results.innerHTML='<div class="line">'+(limited?'Featured effects':'Results')+'<small>'+(limited?preferred.length+' of '+all.length:names.length)+' effects</small></div>'+
+       rows(limited?names.slice(0,preferred.length):names,n=>isRegular(n)?(also(n)?'Also in '+also(n):'Regular rotation'):also(n),n=>isRegular(n)?badge('Year-round'):badge('Holiday only','gold'))+
+       (limited?more():'');
+   }
+   if(!results.querySelector('.row'))results.innerHTML='<p>No matching effects.</p>';
+   results.querySelectorAll('details').forEach(d=>d.ontoggle=()=>{
+     if(!q&&d.isConnected)folds.set(d.querySelector('summary').firstChild.textContent,d.open);
+   });
+ }
+ panel.addEventListener('click',e=>{
+   const b=e.target.closest('button');
+   if(!b)return;
+   if(b===toggle){
+     toggle.setAttribute('aria-checked',String(toggle.getAttribute('aria-checked')!=='true'));
+     if(!manual)playing=toggle.getAttribute('aria-checked')==='true'?'Tree Lights':'Inferno';
+   }else if(b.dataset.name){playing=b.dataset.name;manual=true}
+   else if(b.hasAttribute('data-resume')){manual=false;playing=toggle.getAttribute('aria-checked')==='true'?'Tree Lights':'Inferno'}
+   else if(b.hasAttribute('data-more'))expanded=true;
+   render();
+ });
+ pick('input')?.addEventListener('input',render);
+ pick('select')?.addEventListener('change',render);
+ render();
+});
+const nav=document.querySelector('#views');
+function show(view){
+ grid.classList.toggle('single',view!==0);
+ [...grid.children].forEach((p,i)=>p.hidden=!!view&&i+1!==view);
+ [...nav.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===view)));
+}
+['Compare','A','B','C'].forEach((name,i)=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(i);nav.append(b);
+});
+show(0);
+</script>
+</html>
