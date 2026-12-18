@@ -1,4 +1,6 @@
 #include "SmoothAnimation.h"
+#include "StarburstAnimation.h"
+#include "../AnimationController.h"
 #include "../AnimationRegistry.h"
 
 namespace {
@@ -81,7 +83,15 @@ public:
     Flow::Color sample(float x, float y, float t) const override
     {
         const float ribbon = (x + y * 0.7f) * scale * 1.65f - t * 0.26f;
-        return Flow::multiply(colorAt(ribbon / 6), ribbonMask(ribbon));
+        const bool white = static_cast<int>(std::round(ribbon)) % 2 == 0;
+        const Flow::Color stripe = white ? Flow::Color{255, 255, 255} : Flow::Color{255, 0, 0};
+        return Flow::multiply(stripe, ribbonMask(ribbon, 3.6f));
+    }
+
+    void getConfig(JsonObject &doc) override
+    {
+        SmoothAnimation::getConfig(doc);
+        doc.remove("palette"); // Stripes stay red and white even with old Holly presets.
     }
 };
 REGISTER_ANIMATION(CandyCaneAnimation)
@@ -330,18 +340,83 @@ public:
 };
 REGISTER_ANIMATION(HauntedVortexAnimation)
 
-class SnowfallAnimation : public SeasonalPattern
+// Share the downhill junctions of Water Pour. Each flake takes one
+// branch and keeps its speed, without splitting into a pool of water.
+class SnowfallAnimation : public Animation
 {
-public:
-    explicit SnowfallAnimation(AnimationController &controller)
-        : SeasonalPattern(controller, Flow::CHAMPAGNE, Holiday::Christmas, "Snowfall") {}
+    struct Flake { int segment; float position, speed; };
+    Flake flakes[24];
+    uint32_t lastFrame = 0;
+    float speed = 1, scale = 1;
+    int brightness = 160;
 
-    Flow::Color sample(float x, float y, float t) const override
+    static int downhill(int node)
     {
-        x *= scale;
-        y *= scale;
-        const float light = band(x * 2.4f + 0.14f * std::sin(t + y * 3)) * band(y * 1.7f - t * 0.38f + std::sin(x * 5));
-        return Flow::multiply(colorAt(0.54f + 0.065f * std::sin(x * 4 + t)), light);
+        int paths[Constants::MAX_PATHS_PER_NODE];
+        const int count = Topology::getDownwardPaths(node, paths);
+        return count ? paths[random(count)] : -1;
+    }
+
+public:
+    explicit SnowfallAnimation(AnimationController &controller) : Animation(controller) {}
+    const char *getName() const override { return "Snowfall"; }
+    Holiday holiday() const override { return Holiday::Christmas; }
+    bool isFinished() override { return false; }
+    bool hasConfig() const override { return true; }
+    void getConfig(JsonObject &doc) override
+    {
+        Animation::getConfig(doc);
+        doc["speed"] = speed;
+        doc["scale"] = scale;
+        doc["brightness"] = brightness;
+    }
+    void setConfig(const JsonObject &doc) override
+    {
+        Animation::setConfig(doc);
+        speed = configNumber(doc, "speed", speed, 0.f, 3.f);
+        scale = configNumber(doc, "scale", scale, .25f, 3.f);
+        brightness = configNumber(doc, "brightness", brightness, 0, 255);
+    }
+
+    void run() override
+    {
+        // Seed the entire wall so the first frame already has falling snow.
+        for (auto &flake : flakes)
+            flake = {int(random(Constants::NUMBER_OF_SEGMENTS)), random(1000) / 1000.f,
+                     0.65f + random(56) / 100.f};
+        lastFrame = millis();
+        update();
+    }
+
+    void update() override
+    {
+        const uint32_t now = millis();
+        const uint32_t elapsed = now - lastFrame;
+        lastFrame = now;
+        const float dt = (elapsed > 250 ? 250 : elapsed) * 0.001f * speed;
+        auto &leds = controller.getLedController();
+        leds.clear();
+        for (auto &flake : flakes)
+        {
+            flake.position += dt * flake.speed;
+            if (flake.position >= 1)
+            {
+                flake.position -= 1;
+                const int next = downhill(Topology::segmentConnections[flake.segment][1]);
+                flake.segment = next >= 0 ? next : downhill(random(3));
+            }
+            const float head = (1 - flake.position) * (Constants::LEDS_PER_SEGMENT - 1);
+            for (int i = 0; i < Constants::LEDS_PER_SEGMENT; ++i)
+            {
+                const float distance = i - head;
+                const float glow = Flow::smoothstep(1 - std::fabs(distance) /
+                    (distance < 0 ? 1.3f : 1.3f + 2 * scale));
+                if (glow <= 0) continue;
+                const float light = glow * brightness;
+                leds.addPixelColor(flake.segment, i, light * (.58f + .42f * glow),
+                                   light * (.80f + .20f * glow), light);
+            }
+        }
     }
 };
 REGISTER_ANIMATION(SnowfallAnimation)
@@ -356,27 +431,44 @@ public:
     {
         x *= scale;
         y *= scale;
-        const float light = band(2.2f * x + y) * band(2.1f * y + 0.2f * std::sin(5 * x)) * shimmer(x, y, t);
+        // Stagger bulbs on adjacent strands so dark gaps rarely line up.
+        const float a = band(2.2f * x + y);
+        const float b = band(2.1f * y + 0.2f * std::sin(5 * x));
+        const float light = (0.55f * (a + b) + 0.45f * a * b) * shimmer(x, y, t);
         return Flow::multiply(colorAt(x + y + t * 0.08f), light);
     }
 };
 REGISTER_ANIMATION(TreeLightsAnimation)
 
-class ChristmasStarAnimation : public SeasonalPattern
+class ChristmasStarAnimation : public StarburstAnimation
 {
 public:
-    explicit ChristmasStarAnimation(AnimationController &controller)
-        : SeasonalPattern(controller, Flow::HOLLY, Holiday::Christmas, "Christmas Star") {}
+    explicit ChristmasStarAnimation(AnimationController &controller) : StarburstAnimation(controller) {}
+    const char *getName() const override { return "Christmas Star"; }
+    Holiday holiday() const override { return Holiday::Christmas; }
 
-    Flow::Color sample(float x, float y, float t) const override
+    bool hasConfig() const override { return true; }
+    void getConfig(JsonObject &doc) override
     {
-        x *= scale;
-        y *= scale;
-        const float r = radius(x, y);
-        const float angle = std::atan2(y, x);
-        const float tip = 0.65f + 0.23f * std::cos(6 * angle + 0.45f * t);
-        const float light = Flow::smoothstep(1 - 5 * std::fabs(r - tip));
-        return Flow::multiply(colorAt(r * 0.7f + t * 0.05f), light);
+        Animation::getConfig(doc);
+        doc["speed"] = speed;
+        doc["brightness"] = brightness;
+    }
+    void setConfig(const JsonObject &doc) override
+    {
+        Animation::setConfig(doc);
+        speed = configNumber(doc, "speed", speed, 0.f, 3.f);
+        brightness = configNumber(doc, "brightness", brightness, 0, 255);
+    }
+
+private:
+    int brightness = 160;
+    uint32_t rayColor(int direction) const override
+    {
+        // Opposite arms share a color.
+        static const Flow::Color colors[] = {{255,255,255}, {255,207,80}, {147,217,255}};
+        const auto c = Flow::multiply(colors[direction % 3], brightness / 255.f);
+        return (Flow::channel(c.r) << 16) | (Flow::channel(c.g) << 8) | Flow::channel(c.b);
     }
 };
 REGISTER_ANIMATION(ChristmasStarAnimation)

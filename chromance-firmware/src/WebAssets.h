@@ -142,7 +142,7 @@ const char index_html[] PROGMEM = R"html(
       </div>
       <p id="previewHint">Waiting for a frame…</p>
       <details><summary>Why greens look different</summary>
-        <p>The strips lean teal, so the controller shifts some green and blue into red. On Candy Cane the camera measured bright green near 147° hue after calibration, down from 168°. These historical readings vary with exposure.</p>
+        <p>The strips lean teal, so the controller shifts some green and blue into red. On an earlier green test pattern the camera measured bright green near 147° hue after calibration, down from 168°. These historical readings vary with exposure.</p>
       </details>
     </section>
 
@@ -724,7 +724,7 @@ const char script_js[] PROGMEM = R"js(
                   const div = document.createElement('div');
                   div.className = 'config-field';
                   const label = document.createElement('label');
-                  label.innerText = key === 'scale' ? 'Pattern scale (lower = broader colors)' : key;
+                  label.innerText = key === 'scale' ? (name === 'Snowfall' ? 'Trail length' : 'Pattern scale (lower = broader colors)') : key;
                   div.appendChild(label);
                   const input = document.createElement(key === 'palette' ? 'select' : 'input');
                   input.id = 'cfg_' + key;
@@ -739,7 +739,7 @@ const char script_js[] PROGMEM = R"js(
                   } else if (typeof val === 'number') {
                       input.type = 'number';
                       input.step = 'any';
-                      if (keys.includes('palette')) {
+                      if (keys.includes('brightness')) {
                           const limits = {speed: [0, 3, 0.05], scale: [0.25, 3, 0.05], brightness: [0, 255, 1]};
                           if (limits[key]) [input.min, input.max, input.step] = limits[key];
                       }

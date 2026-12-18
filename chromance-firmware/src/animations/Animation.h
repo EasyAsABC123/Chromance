@@ -2,6 +2,7 @@
 #define ANIMATION_H
 
 #include <Arduino.h>
+#include <cmath>
 #include "../Holiday.h"
 #include "../ripple.h"
 #include "../Constants.h"
@@ -38,6 +39,14 @@ public:
   }
 
 protected:
+  static float configNumber(const JsonObject& doc, const char* key, float current,
+                            float low, float high) {
+      if (!doc[key].is<float>()) return current;
+      const float value = doc[key].as<float>();
+      if (!std::isfinite(value)) return current;
+      return value < low ? low : (value > high ? high : value);
+  }
+
   AnimationController &controller;
   bool enabled;
 };

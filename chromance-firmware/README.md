@@ -280,6 +280,10 @@ Use **Play** to preview any effect year-round. Manual playback keeps its usual a
 
 Send `{"eventMode":true,"eventLeadDays":10}` to `POST /api/config/global` for a ten-day lead. Send `{"eventMode":false}` to switch off. Older clients can still send a lead alone, with zero meaning off.
 
+#### Christmas effects
+
+Candy Cane alternates red and white diagonal stripes. Christmas Star uses Starburst’s six paths with opposite pairs of white, sun yellow and light blue. Both keep their fixed colors when loading older presets. Snowfall follows Water Pour’s downhill paths with 24 slow white flakes and adjustable icy trails. Tree Lights overlaps two strands of shimmering bulbs to fill more of the wall.
+
 #### Sunlit Twinkle
 
 [Preview Sunlit Twinkle](docs/sunlit-twinkle.gif) in the year-round and Christmas playlists. Each light rises independently to a white or sun-gold peak and fades through amber. Speed changes the pace. Scale lengthens the tails so more lights overlap. Choose Sunlight for the original colors. The preview uses simulated post-limit output with boosted exposure and illustrative halos.

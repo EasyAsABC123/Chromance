@@ -212,7 +212,11 @@ void checkEffect(const char *name)
     configured.advance(16);
     TEST_ASSERT(maxDifference(frozen, capture(configured.leds)) < 20);
     configured.advance(984);
-    TEST_ASSERT(maxDifference(frozen, capture(configured.leds)) > 2);
+    if (defaults["palette"].is<int>()) {
+        TEST_ASSERT(maxDifference(frozen, capture(configured.leds)) > 2);
+    } else {
+        TEST_ASSERT(frozen == capture(configured.leds));
+    }
     TEST_ASSERT(continuousEndpoints(configured.leds));
 
     input.clear();
@@ -249,6 +253,7 @@ void checkEffect(const char *name)
 void checkContrastCycle(const char *name)
 {
     TEST_CASE(std::string(name) + " retains dark space and visible shapes across a minute");
+    const int minDark = Constants::NUM_OF_PIXELS / (std::strcmp(name, "Tree Lights") == 0 ? 10 : 4);
     Fixture fixture(name);
     fixture.controller.update(); // Present the initial frame to the strips.
     bool darkSpace = true, visibleShape = true, visibleOutput = true;
@@ -262,7 +267,7 @@ void checkContrastCycle(const char *name)
                 if (peak >= 20) ++bright;
             }
         }
-        darkSpace = darkSpace && black >= Constants::NUM_OF_PIXELS / 4;
+        darkSpace = darkSpace && black >= minDark;
         visibleShape = visibleShape && bright >= Constants::NUM_OF_PIXELS / 20;
         int physicalPeak = 0;
         for (int strip = 0; strip < Constants::NUMBER_OF_STRIPS; ++strip) {
@@ -280,6 +285,88 @@ void checkContrastCycle(const char *name)
     TEST_ASSERT(visibleShape);
     TEST_ASSERT(visibleOutput);
 }
+}
+
+void test_christmas_effects()
+{
+    TEST_CASE("Candy Cane keeps alternating pure red and white through an old Holly preset");
+    JsonDocument settings;
+    JsonObject config = settings.to<JsonObject>();
+    config["palette"] = Flow::HOLLY;
+    FlowTest::Fixture candy("Candy Cane");
+    candy.animation->setConfig(config);
+    bool stripes = true, dense = true;
+    FlowTest::Fixture tree("Tree Lights");
+    for (int frame = 0; frame < 100; ++frame)
+    {
+        candy.advance(100);
+        tree.controller.update();
+        int red = 0, white = 0, lit = 0;
+        for (const auto &segment : candy.leds.expectedFrame())
+            for (const auto &p : segment)
+            {
+                if (!p[1] && !p[2]) red += p[0] > 0;
+                else if (p[0] == p[1] && p[1] == p[2]) ++white;
+                else stripes = false;
+            }
+        stripes &= red > 40 && white > 40;
+        for (const auto &segment : tree.leds.outputFrame())
+            for (const auto &p : segment)
+                lit += p[0] || p[1] || p[2];
+        dense &= lit >= Constants::NUM_OF_PIXELS * 3 / 4;
+    }
+    TEST_ASSERT(stripes);
+    TEST_ASSERT(dense);
+
+    TEST_CASE("Christmas Star launches six Starburst arms in opposite matching pairs");
+    FlowTest::Fixture star("Christmas Star");
+    FlowTest::Fixture burst("Starburst");
+    TEST_ASSERT(star.controller.getActiveRippleCount() == 6);
+    const uint32_t colors[] = {0xA0A0A0, 0xA08232, 0x5C88A0};
+    for (int i = 0; i < 6; ++i)
+    {
+        auto &ray = star.controller.getRipple(i);
+        auto &reference = burst.controller.getRipple(i);
+        TEST_ASSERT(ray.node == reference.node && ray.direction == reference.direction);
+        TEST_ASSERT(ray.lifespan == reference.lifespan && ray.speed == reference.speed);
+        TEST_ASSERT(ray.color == colors[i % 3]);
+    }
+
+    TEST_CASE("Snow follows Water Pour downhill paths with slow, continuous, cool white motion");
+    for (int node = 0; node < Constants::NUMBER_OF_NODES; ++node)
+    {
+        int paths[Constants::MAX_PATHS_PER_NODE];
+        const int count = Topology::getDownwardPaths(node, paths);
+        for (int i = 0; i < count; ++i)
+        {
+            const auto &edge = Topology::segmentConnections[paths[i]];
+            TEST_ASSERT(edge[0] == node && Topology::nodePositions[edge[1]].y > Topology::nodePositions[node].y);
+        }
+    }
+    FlowTest::Fixture snow("Snowfall");
+    const auto start = FlowTest::capture(snow.leds);
+    snow.advance(33);
+    int shared = 0;
+    const auto next = FlowTest::capture(snow.leds);
+    for (size_t i = 2; i < start.size(); i += 3)
+        shared += start[i] && next[i];
+    TEST_ASSERT(shared >= 24 && start != next);
+    TEST_ASSERT(!snow.animation->isFinished());
+    config["speed"] = 0;
+    snow.animation->setConfig(config);
+    snow.advance(2100);
+    TEST_ASSERT(next == FlowTest::capture(snow.leds));
+    config["speed"] = 1;
+    snow.animation->setConfig(config);
+    bool cool = true;
+    for (int i = 0; i < 300; ++i)
+    {
+        snow.advance(100);
+        for (const auto &segment : snow.leds.expectedFrame())
+            for (const auto &p : segment)
+                cool &= p[0] <= p[1] && p[1] <= p[2];
+    }
+    TEST_ASSERT(cool && next != FlowTest::capture(snow.leds));
 }
 
 void test_smooth_animations()
@@ -320,7 +407,7 @@ void test_smooth_animations()
         "Love Letters", "Twin Hearts", "Rose Petals", "Silk Ribbons",
         "Patriot Pinwheel", "Rocket Trails", "Star Spangles", "Parade March",
         "Spider Web", "Witch Brew", "Bat Wings", "Haunted Vortex",
-        "Snowfall", "Tree Lights", "Christmas Star",
+        "Tree Lights",
         "Confetti Rain", "Champagne Fizz", "Clock Hands", "Disco Ball"})
     {
         FlowTest::checkEffect(name);

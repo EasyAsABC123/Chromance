@@ -349,6 +349,7 @@ int main()
   test_heartbeat_animation();
   test_wave_animation();
   test_smooth_animations();
+  test_christmas_effects();
   test_ripple_flow();
   test_color_ranges();
   test_power_limit();

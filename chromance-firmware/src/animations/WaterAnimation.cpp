@@ -22,30 +22,6 @@ void WaterAnimation::run()
     lastSourceChange = millis();
 }
 
-int WaterAnimation::getDownwardPaths(int nodeIndex, int resultSegments[])
-{
-    int count = 0;
-    int currentY = Topology::nodePositions[nodeIndex].y;
-
-    for (int i = 0; i < Constants::MAX_PATHS_PER_NODE; i++)
-    {
-        int seg = Topology::nodeConnections[nodeIndex][i];
-        if (seg >= 0)
-        {
-            // Identify the other node
-            int nodeA = Topology::segmentConnections[seg][0];
-            int nodeB = Topology::segmentConnections[seg][1];
-            int otherNode = (nodeA == nodeIndex) ? nodeB : nodeA;
-            
-            // Check if other node is physically lower (larger Y)
-            if (Topology::nodePositions[otherNode].y > currentY) {
-                resultSegments[count++] = seg;
-            }
-        }
-    }
-    return count;
-}
-
 void WaterAnimation::update()
 {
     LedController& leds = controller.getLedController();
@@ -62,7 +38,7 @@ void WaterAnimation::update()
     // High spawn rate
     if (random(100) < 30) { 
         int paths[6];
-        int count = getDownwardPaths(sourceNode, paths);
+        int count = Topology::getDownwardPaths(sourceNode, paths);
         
         if (count > 0) {
             int seg = paths[random(count)];
@@ -118,7 +94,7 @@ void WaterAnimation::update()
              
              // 2. Find downward paths from this node
              int nextPaths[6];
-             int pathCount = getDownwardPaths(bottomNode, nextPaths);
+             int pathCount = Topology::getDownwardPaths(bottomNode, nextPaths);
              
              if (pathCount > 0) {
                  // 3. Filter paths that are not full

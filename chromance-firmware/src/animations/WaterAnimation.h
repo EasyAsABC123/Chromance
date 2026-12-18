@@ -26,10 +26,6 @@ private:
     
     int sourceNode;
     unsigned long lastSourceChange;
-    
-    // Helper to find downward connected segments from a node
-    // Returns number of paths found, fills result array with segment indices
-    int getDownwardPaths(int nodeIndex, int resultSegments[]);
 };
 
 #endif

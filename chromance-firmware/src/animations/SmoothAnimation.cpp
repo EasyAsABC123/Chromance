@@ -27,14 +27,6 @@ const Point* normalizedNodes() {
     }
     return points;
 }
-
-float configNumber(const JsonObject& doc, const char* key, float current,
-                   float low, float high) {
-    if (!doc[key].is<float>()) return current;
-    const float value = doc[key].as<float>();
-    if (!std::isfinite(value)) return current;
-    return value < low ? low : (value > high ? high : value);
-}
 }
 
 SmoothAnimation::SmoothAnimation(AnimationController& controller, int defaultPalette)

@@ -4,22 +4,24 @@
 #include "../Constants.h"
 #include "../LedController.h"
 
+uint32_t StarburstAnimation::rayColor(int direction) const
+{
+  return controller.getLedController().ColorHSV(
+      controller.getBaseColor() + (0xFFFF / 6) * direction, 255, 255);
+}
+
 void StarburstAnimation::run()
 {
   RippleBehavior behavior = random(2) ? BEHAVIOR_ALWAYS_LEFT : BEHAVIOR_ALWAYS_RIGHT;
   controller.setLastNode(Topology::starburstNode);
 
-  unsigned int baseHue = controller.getBaseColor();
-
   for (int i = 0; i < Constants::MAX_PATHS_PER_NODE; i++)
   {
-    uint32_t color = controller.getLedController().ColorHSV(baseHue + (0xFFFF / 6) * i, 255, 255);
-
     controller.startRipple(
         Topology::starburstNode,
         i,
-        color,
-        .65f,
+        rayColor(i),
+        .65f * speed,
         2600,
         behavior);
   }

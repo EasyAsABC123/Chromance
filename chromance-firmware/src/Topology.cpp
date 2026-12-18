@@ -135,6 +135,20 @@ const int Topology::cubeNodes[Topology::numberOfCubeNodes] = {7, 8, 9, 11, 12, 1
 
 const int Topology::funNodes[Topology::numberOfFunNodes] = {4, 5, 14, 15, 16, 22, 23};
 
+int Topology::getDownwardPaths(int node, int segments[])
+{
+    int count = 0;
+    for (int segment : nodeConnections[node])
+    {
+        if (segment < 0) continue;
+        const auto &ends = segmentConnections[segment];
+        const int other = ends[0] == node ? ends[1] : ends[0];
+        if (nodePositions[other].y > nodePositions[node].y)
+            segments[count++] = segment;
+    }
+    return count;
+}
+
 int Topology::getNextStep(int startNode, int targetNode)
 {
   if (startNode == targetNode)

@@ -46,6 +46,9 @@ public:
 
   static const int starburstNode = 15;
 
+  // Downhill exits shared by Water Pour and Snowfall.
+  static int getDownwardPaths(int node, int segments[]);
+
   // Pathfinding
   static int getNextStep(int startNode, int targetNode);
 };
