@@ -233,7 +233,8 @@ const char script_js[] PROGMEM = R"js(
   let currentAnimConfig = {};
   let currentAnimId = -1;
 
-  var gateway = `ws://${window.location.hostname}/ws`;
+  const gateway = new URL("/ws", window.location.href);
+  gateway.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   var websocket;
   const canvas = document.getElementById('emulatorCanvas');
   const outputCanvas = document.getElementById('outputCanvas');
